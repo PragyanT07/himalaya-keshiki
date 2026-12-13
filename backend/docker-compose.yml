@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: himalaya_keshiki_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: keshiki
+      POSTGRES_PASSWORD: keshiki_dev_2027
+      POSTGRES_DB: himalaya_keshiki
+    ports:
+      - "5435:5432"
+    volumes:
+      - hk_pgdata:/var/lib/postgresql/data
+
+volumes:
+  hk_pgdata:

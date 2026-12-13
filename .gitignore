@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+*/node_modules/
+.pnp
+.pnp.js
+
+# Build & TypeScript outputs
+dist/
+*/dist/
+build/
+*/build/
+*.tsbuildinfo
+.vite/
+
+# Environment variables & secrets (keep .env.example tracked)
+.env
+.env.*
+*/.env
+*/.env.*
+!.env.example
+!*/.env.example
+
+# Uploaded media & local database volumes (keep .gitkeep tracked)
+backend/uploads/*
+!backend/uploads/.gitkeep
+postgres_data/
+pgdata/
+
+# Temporary QA / verification scripts & logs
+verify_*.mjs
+verify_*.js
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor files
+.DS_Store
+*/.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo

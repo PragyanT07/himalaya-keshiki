@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-urushi: #080B12;
+  --bg-bero-ai: #0F172A;
+  --bg-bero-elevated: #131C31;
+  --bg-gofun: #F8FAFC;
+  --bg-mist: #ECEFF4;
+  --accent-shuiro: #D9381E;
+  --accent-kimpaku: #C69214;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-urushi);
+}
+
+body {
+  font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+  overflow-x: hidden;
+}
+
+html[lang='ja'] body {
+  font-family: 'Noto Sans JP', 'DM Sans', sans-serif;
+}
+
+.tategaki {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.22em;
+}
+
+/* Procedural Washi Paper & Lacquer Grain Overlay (opacity: 0.035) */
+.washi-grain:not(.fixed) {
+  position: relative;
+}
+
+.washi-grain::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='washiNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23washiNoise)'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+/* Subtle Seigaiha (wave) SVG watermark */
+.seigaiha-watermark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23C69214' stroke-width='0.7' stroke-opacity='0.055'%3E%3Ccircle cx='30' cy='60' r='28'/%3E%3Ccircle cx='30' cy='60' r='20'/%3E%3Ccircle cx='30' cy='60' r='12'/%3E%3Ccircle cx='90' cy='60' r='28'/%3E%3Ccircle cx='90' cy='60' r='20'/%3E%3Ccircle cx='90' cy='60' r='12'/%3E%3Ccircle cx='0' cy='30' r='28'/%3E%3Ccircle cx='0' cy='30' r='20'/%3E%3Ccircle cx='0' cy='30' r='12'/%3E%3Ccircle cx='60' cy='30' r='28'/%3E%3Ccircle cx='60' cy='30' r='20'/%3E%3Ccircle cx='60' cy='30' r='12'/%3E%3Ccircle cx='120' cy='30' r='28'/%3E%3Ccircle cx='120' cy='30' r='20'/%3E%3Ccircle cx='120' cy='30' r='12'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Subtle Topographic contour SVG watermark */
+.topo-watermark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23C69214' stroke-width='0.6' stroke-opacity='0.05'%3E%3Cpath d='M10,120 C40,60 90,40 140,70 C190,100 210,160 170,200 C130,230 50,210 10,120 Z'/%3E%3Cpath d='M35,120 C58,78 96,64 134,86 C172,108 186,154 156,184 C126,208 66,192 35,120 Z'/%3E%3Cpath d='M62,122 C78,96 104,88 128,102 C152,116 160,146 140,166 C120,182 82,172 62,122 Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Animated Kimpaku gold bottom-border sweep */
+.gold-sweep {
+  position: relative;
+}
+.gold-sweep::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #C69214, #D9381E);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gold-sweep:hover::after {
+  transform: scaleX(1);
+}
+
+/* Hide horizontal scrollbar on snap carousel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080B12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(198, 146, 20, 0.45);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #C69214;
+}

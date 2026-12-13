@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OperatorRole {
+  ADMIN
+  STAFF
+}
+
+enum InquiryStatus {
+  PENDING
+  FLIGHT_HELD
+  CONFIRMED
+  CANCELLED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model OperatorUser {
+  id                     String       @id @default(uuid())
+  username               String       @unique
+  email                  String       @unique
+  displayName            String       @default("Thamel Operator")
+  passwordHash           String
+  role                   OperatorRole @default(STAFF)
+  isActive               Boolean      @default(true)
+  lastLoginAt            DateTime?
+  passwordResetTokenHash String?
+  passwordResetExpiresAt DateTime?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+}
+
+model Expedition {
+  id                       String           @id @default(uuid())
+  slug                     String           @unique
+  regionId                 String
+  category                 String           @default("trekking")
+  navGroup                 String           @default("Trekking in Nepal")
+  categoryLabelEn          String           @default("Himalayan Expedition")
+  categoryLabelJa          String           @default("ヒマラヤ遠征・トレッキング")
+  status                   String           @default("PUBLISHED")
+  grade                    String
+  maxAltitudeM             Int
+  durationDays             Int
+  basePriceUsd             Int
+  basePriceJpy             Int
+  coordinates              String
+  lat                      Float
+  lng                      Float
+  skylineOrder             Int              @default(0)
+  heroImage                String
+  gallery                  Json
+  titleJa                  String
+  titleEn                  String
+  subtitleJa               String
+  subtitleEn               String
+  tategakiJa               String
+  summaryJa                String
+  summaryEn                String
+  atAGlance                Json             @default("[]")
+  highlights               Json
+  editorialSections        Json             @default("[]")
+  bestSeasonJa             String
+  bestSeasonEn             String
+  kigoJa                   String
+  kigoEn                   String
+  elevationProfile         Json
+  itinerary                Json
+  inclusions               Json
+  exclusions               Json
+  packingList              Json
+  packingChecklist         Json             @default("[]")
+  guide                    Json
+  departures2027           Json
+  faqs                     Json
+  groupTiers               Json
+  addOns                   Json
+  privateGuideSurchargeUsd Int              @default(140)
+  privateGuideSurchargeJpy Int              @default(21000)
+  isFeatured               Boolean          @default(true)
+  sortOrder                Int              @default(0)
+  inquiries                BookingInquiry[]
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+}
+
+model BookingInquiry {
+  id              String        @id @default(uuid())
+  referenceCode   String        @unique
+  expeditionId    String
+  expedition      Expedition    @relation(fields: [expeditionId], references: [id], onDelete: Cascade)
+  expeditionSlug  String
+  departureId     String        @default("")
+  departureDate   String
+  groupSize       String
+  discountPercent Int           @default(0)
+  selectedAddOns  Json
+  currency        String
+  totalAmount     Int
+  guestName       String
+  guestEmail      String
+  guestPhone      String        @default("")
+  notes           String?
+  status          InquiryStatus @default(PENDING)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status])
+  @@index([expeditionSlug])
+}
+
+model TrekkerReview {
+  id             String       @id @default(uuid())
+  expeditionSlug String
+  regionId       String
+  authorName     String
+  origin         String
+  dateLabel      String
+  rating         Int
+  quote          String
+  status         ReviewStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status, regionId])
+  @@index([expeditionSlug])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  locale    String   @default("en")
+  createdAt DateTime @default(now())
+}
+
+model SiteSection {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  label     String
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model JournalPost {
+  id                    String   @id @default(uuid())
+  slug                  String   @unique
+  category              String
+  titleEn               String
+  titleJa               String
+  excerptEn             String
+  excerptJa             String
+  bodyEn                String
+  bodyJa                String
+  readTime              String   @default("5 MIN READ")
+  heroImage             String
+  relatedExpeditionSlug String?
+  status                String   @default("PUBLISHED")
+  sortOrder             Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model HomeFaq {
+  id         String   @id @default(uuid())
+  questionEn String
+  questionJa String
+  answerEn   String
+  answerJa   String
+  sortOrder  Int      @default(0)
+  status     String   @default("PUBLISHED")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model EmailNotificationLog {
+  id          String   @id @default(uuid())
+  recipient   String
+  subject     String
+  type        String
+  status      String   @default("LOGGED")
+  error       String?
+  bodyPreview String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type])
+}
+
+model SiteSettings {
+  id              String   @id @default("default")
+  defaultLocale   String   @default("ja")
+  defaultCurrency String   @default("JPY")
+  updatedAt       DateTime @updatedAt
+}
