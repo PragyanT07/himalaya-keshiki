@@ -4,8 +4,9 @@ import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-reac
 import { useLocale } from '../context/LocaleContext';
 import { fetchPhotoAlbums, fetchSiteContent, resolveMediaUrl } from '../services/api';
 import type { PhotoAlbumItem } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 type AlbumRegionFilter = 'all' | 'khumbu' | 'annapurna' | 'manaslu' | 'langtang';
 
@@ -162,12 +163,16 @@ export const PhotoAlbumsSection: React.FC = () => {
                     : 'h-[360px] md:h-[460px]'
                 }`}
               >
-                <img
-                  src={resolveMediaUrl(heroPlate.imageUrl)}
-                  alt={lt(heroPlate.title)}
-                  onError={handleImageError}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                {isCustomPhotoUrl(heroPlate.imageUrl) ? (
+                  <img
+                    src={resolveMediaUrl(heroPlate.imageUrl)}
+                    alt={lt(heroPlate.title)}
+                    onError={handleImageError}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : (
+                  <PhotoPlaceholderFrame title={lt(heroPlate.title)} />
+                )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#111215]/85 via-[#111215]/15 to-transparent" />
 
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
@@ -218,12 +223,16 @@ export const PhotoAlbumsSection: React.FC = () => {
                           : 'h-[240px] md:h-[250px]'
                       }`}
                     >
-                      <img
-                        src={resolveMediaUrl(item.imageUrl)}
-                        alt={lt(item.title)}
-                        onError={handleImageError}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      {isCustomPhotoUrl(item.imageUrl) ? (
+                        <img
+                          src={resolveMediaUrl(item.imageUrl)}
+                          alt={lt(item.title)}
+                          onError={handleImageError}
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <PhotoPlaceholderFrame title={lt(item.title)} />
+                      )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#111215]/85 via-[#111215]/15 to-transparent" />
 
                     <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
@@ -328,12 +337,18 @@ export const PhotoAlbumsSection: React.FC = () => {
                 transition={{ duration: 0.25, ease: 'easeOut' }}
                 className="flex flex-col items-center"
               >
-                <img
-                  src={albums[lightboxIdx].imageUrl}
-                  alt={lt(albums[lightboxIdx].title)}
-                  onError={handleImageError}
-                  className="max-h-[62vh] w-auto rounded-lg object-contain ring-1 ring-white/15"
-                />
+                {isCustomPhotoUrl(albums[lightboxIdx].imageUrl) ? (
+                  <img
+                    src={resolveMediaUrl(albums[lightboxIdx].imageUrl)}
+                    alt={lt(albums[lightboxIdx].title)}
+                    onError={handleImageError}
+                    className="max-h-[62vh] w-auto rounded-lg object-contain ring-1 ring-white/15"
+                  />
+                ) : (
+                  <div className="h-[52vh] w-[min(86vw,760px)] overflow-hidden rounded-lg ring-1 ring-white/15">
+                    <PhotoPlaceholderFrame title={lt(albums[lightboxIdx].title)} />
+                  </div>
+                )}
                 <p className="mt-3 text-center text-[15px] text-slate-300">
                   {lt(albums[lightboxIdx].location)} —{' '}
                   {albums[lightboxIdx].altitudeM.toLocaleString()}m ·{' '}
@@ -365,12 +380,16 @@ export const PhotoAlbumsSection: React.FC = () => {
                     : 'opacity-45 ring-white/20 hover:opacity-85'
                 }`}
               >
-                <img
-                  src={thumb.imageUrl}
-                  alt={lt(thumb.title)}
-                  onError={handleImageError}
-                  className="h-full w-full object-cover"
-                />
+                {isCustomPhotoUrl(thumb.imageUrl) ? (
+                  <img
+                    src={resolveMediaUrl(thumb.imageUrl)}
+                    alt={lt(thumb.title)}
+                    onError={handleImageError}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <PhotoPlaceholderFrame compact />
+                )}
               </button>
             ))}
           </div>

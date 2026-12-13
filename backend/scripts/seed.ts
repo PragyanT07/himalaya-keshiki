@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/lib/prisma';
+import { seedCatalogCategories } from '../src/lib/seedCategories';
 import { BCRYPT_COST } from '../src/middleware/auth';
 
 // Load canonical expedition & story seed data from frontend/src/data/expeditionsData.ts
@@ -351,6 +352,9 @@ async function main() {
     }
     console.log(`Seeded ${seedSource.GENERAL_FAQS.length} HomeFaq items.`);
   }
+
+  const catCount = await seedCatalogCategories();
+  console.log(`Ensured ${catCount} CatalogCategory items.`);
 }
 
 main()

@@ -202,3 +202,21 @@ model SiteSettings {
   defaultCurrency String   @default("JPY")
   updatedAt       DateTime @updatedAt
 }
+
+model CatalogCategory {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  groupType     String   @default("trekking-massif")
+  nameEn        String
+  nameJa        String
+  subtitleEn    String   @default("")
+  subtitleJa    String   @default("")
+  descriptionEn String   @default("")
+  heroImage     String   @default("")
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([groupType, sortOrder])
+}

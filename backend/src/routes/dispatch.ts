@@ -102,7 +102,7 @@ const fullExpeditionUpsertSchema = z.object({
   coordinates: z.string().optional().default('27°42\'54"N 85°18\'44"E'),
   lat: z.number().optional().default(27.715),
   lng: z.number().optional().default(85.3122),
-  heroImage: z.string().min(1),
+  heroImage: z.string().default(''),
   gallery: z.array(z.string()).default([]),
   titleEn: z.string().min(1).max(200),
   titleJa: z.string().min(1).max(200).optional(),
@@ -968,6 +968,140 @@ dispatchRouter.put(
     });
   },
 );
+
+// ============================================================
+// Dynamic Catalog Categories & Massifs CRUD
+// ============================================================
+
+const catalogCategorySchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, 'Slug must contain lowercase letters, numbers, and hyphens only'),
+  groupType: z.enum(['trekking-massif', 'activity-category']).default('trekking-massif'),
+  nameEn: z.string().trim().min(1).max(120),
+  nameJa: z.string().trim().min(1).max(120),
+  subtitleEn: z.string().trim().max(160).optional().default(''),
+  subtitleJa: z.string().trim().max(160).optional().default(''),
+  descriptionEn: z.string().trim().max(400).optional().default(''),
+  heroImage: z.string().trim().max(600).optional().default(''),
+  sortOrder: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+
+dispatchRouter.get('/categories', requireAuth, async (_req, res) => {
+  const rows = await prisma.catalogCategory.findMany({
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  });
+  res.json(rows);
+});
+
+dispatchRouter.post(
+  '/categories',
+  requireAuth,
+  validateBody(catalogCategorySchema),
+  async (req, res) => {
+    const body = req.body as z.infer<typeof catalogCategorySchema>;
+    const created = await prisma.catalogCategory.create({ data: body });
+    res.status(201).json(created);
+  },
+);
+
+dispatchRouter.put(
+  '/categories/:id',
+  requireAuth,
+  validateBody(catalogCategorySchema.partial()),
+  async (req, res) => {
+    const body = req.body as Partial<z.infer<typeof catalogCategorySchema>>;
+    const existing = await prisma.catalogCategory.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!existing) {
+      res.status(404).json({ error: 'Category not found' });
+      return;
+    }
+
+    const updated = await prisma.catalogCategory.update({
+      where: { id: existing.id },
+      data: body,
+    });
+
+    // If slug changed, keep linked expeditions synchronized
+    if (body.slug && body.slug !== existing.slug) {
+      await prisma.expedition.updateMany({
+        where: { regionId: existing.slug },
+        data: { regionId: body.slug },
+      });
+      await prisma.expedition.updateMany({
+        where: { category: existing.slug },
+        data: { category: body.slug },
+      });
+    }
+
+    res.json(updated);
+  },
+);
+
+dispatchRouter.delete('/categories/:id', requireAuth, async (req, res) => {
+  const existing = await prisma.catalogCategory.findUnique({
+    where: { id: String(req.params.id) },
+  });
+  if (!existing) {
+    res.status(404).json({ error: 'Category not found' });
+    return;
+  }
+
+  const reassignToSlug =
+    typeof req.query.reassignToSlug === 'string' && req.query.reassignToSlug.trim()
+      ? req.query.reassignToSlug.trim()
+      : undefined;
+
+  const linkedCount = await prisma.expedition.count({
+    where: {
+      OR: [{ regionId: existing.slug }, { category: existing.slug }],
+    },
+  });
+
+  if (linkedCount > 0 && !reassignToSlug) {
+    res.status(409).json({
+      error: `Cannot delete "${existing.nameEn}" because ${linkedCount} expedition(s) are linked to it. Choose a category to reassign them first.`,
+      linkedCount,
+    });
+    return;
+  }
+
+  if (linkedCount > 0 && reassignToSlug) {
+    const target = await prisma.catalogCategory.findUnique({
+      where: { slug: reassignToSlug },
+    });
+    if (!target) {
+      res.status(400).json({ error: 'Reassignment target category not found' });
+      return;
+    }
+    await prisma.expedition.updateMany({
+      where: { regionId: existing.slug },
+      data: {
+        regionId: target.slug,
+        ...(target.groupType === 'activity-category'
+          ? { category: target.slug, navGroup: target.nameEn }
+          : { category: 'trekking', navGroup: 'Trekking in Nepal' }),
+      },
+    });
+    await prisma.expedition.updateMany({
+      where: { category: existing.slug },
+      data: {
+        category: target.slug,
+        navGroup:
+          target.groupType === 'activity-category' ? target.nameEn : 'Trekking in Nepal',
+      },
+    });
+  }
+
+  await prisma.catalogCategory.delete({ where: { id: existing.id } });
+  res.json({ deleted: true, id: existing.id, reassigned: linkedCount });
+});
 
 dispatchRouter.get('/export-backup', requireAuth, async (_req, res) => {
   const [expeditions, siteSections, journalPosts, faqs] = await Promise.all([

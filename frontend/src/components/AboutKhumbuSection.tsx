@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '../context/LocaleContext';
 import { resolveMediaUrl } from '../services/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 interface AboutKhumbuSectionProps {
   sectionData?: Record<string, unknown>;
@@ -18,10 +19,7 @@ export const AboutKhumbuSection: React.FC<AboutKhumbuSectionProps> = ({ sectionD
 
   const aboutImgUrl =
     overrideUrl ??
-    String(
-      sectionData?.imageUrl ??
-        'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1400&q=85',
-    );
+    (typeof sectionData?.imageUrl === 'string' ? sectionData.imageUrl : '');
 
   const metrics = [
     {
@@ -69,12 +67,18 @@ export const AboutKhumbuSection: React.FC<AboutKhumbuSectionProps> = ({ sectionD
             }}
           >
             <div className="relative overflow-hidden rounded-lg border border-slate-200/85 bg-[#0E1729] shadow-[0_12px_36px_rgba(15,27,46,0.08)]">
-              <img
-                src={resolveMediaUrl(aboutImgUrl)}
-                alt="Khumbu Alpine Ridge"
-                onError={handleImageError}
-                className="h-[340px] w-full object-cover sm:h-[420px]"
-              />
+              {isCustomPhotoUrl(aboutImgUrl) ? (
+                <img
+                  src={resolveMediaUrl(aboutImgUrl)}
+                  alt="Khumbu Alpine Ridge"
+                  onError={handleImageError}
+                  className="h-[340px] w-full object-cover sm:h-[420px]"
+                />
+              ) : (
+                <div className="h-[340px] w-full sm:h-[420px]">
+                  <PhotoPlaceholderFrame title="Khumbu & Thamel Heritage" />
+                </div>
+              )}
               <div className="tategaki absolute left-4 top-4 rounded-md bg-[#0E1729]/80 px-2 py-3 font-mincho text-xs text-[#E6B85C] backdrop-blur-md">
                 クンブの魂・日本のおもてなし
               </div>

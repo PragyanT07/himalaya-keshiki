@@ -109,13 +109,40 @@ devRouter.post('/bulk-import', requireDevAuth, (req, res) => {
         return;
       }
 
-      const existingRows = await prisma.expedition.findMany({ select: { slug: true } });
+      const targetCategorySlug =
+        typeof req.body?.targetCategorySlug === 'string' && req.body.targetCategorySlug.trim()
+          ? req.body.targetCategorySlug.trim()
+          : undefined;
+
+      const [existingRows, categories] = await Promise.all([
+        prisma.expedition.findMany({ select: { slug: true } }),
+        prisma.catalogCategory.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        }),
+      ]);
       const existingSlugs = new Set(existingRows.map((r) => r.slug));
+      const targetCategory =
+        (targetCategorySlug
+          ? categories.find((c) => c.slug === targetCategorySlug)
+          : undefined) ?? categories[0];
 
       const parsedAll = await Promise.all(
         files.map(async (file) => {
           try {
-            const validated = await validateAndParsePdf(file.buffer, file.originalname);
+            const validated = await validateAndParsePdf(
+              file.buffer,
+              file.originalname,
+              targetCategory
+                ? {
+                    slug: targetCategory.slug,
+                    groupType: targetCategory.groupType,
+                    nameEn: targetCategory.nameEn,
+                    nameJa: targetCategory.nameJa,
+                    heroImage: targetCategory.heroImage,
+                  }
+                : undefined,
+            );
             const slug = validated.expeditionDraft?.slug;
             return {
               ...validated,

@@ -49,7 +49,23 @@ export async function requireAuth(
     }
 
     const token = header.slice(7).trim();
-    const decoded = jwt.verify(token, getJwtSecret()) as JwtOperatorClaims;
+    const decoded = jwt.verify(token, getJwtSecret()) as JwtOperatorClaims & {
+      scope?: string;
+    };
+
+    if (decoded.scope === 'DEV') {
+      req.canViewDrafts = true;
+      req.devId = decoded.sub ?? 'dev-studio';
+      req.operator = {
+        id: decoded.sub ?? 'dev-studio',
+        username: decoded.sub ?? 'Tool',
+        email: 'dev@himalayakeshiki.com',
+        displayName: 'Dev Studio (Admin)',
+        role: 'ADMIN',
+      };
+      next();
+      return;
+    }
 
     const user = await prisma.operatorUser.findUnique({
       where: { id: decoded.sub },

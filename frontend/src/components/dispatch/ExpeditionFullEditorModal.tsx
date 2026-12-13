@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Save, Trash2, X } from 'lucide-react';
-import { updateFullExpedition } from '../../services/api';
-import type { Expedition } from '../../types/api';
+import { fetchDispatchCategories, updateFullExpedition } from '../../services/api';
+import type { CatalogCategoryRecord, Expedition } from '../../types/api';
 
 interface ExpeditionFullEditorModalProps {
   expedition: Expedition | null;
@@ -23,8 +23,16 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
   const [titleJa, setTitleJa] = useState(expedition?.title.ja ?? '');
   const [subtitleEn, setSubtitleEn] = useState(expedition?.subtitle.en ?? '');
   const [summaryEn, setSummaryEn] = useState(expedition?.overview.en ?? '');
+  const [regionId, setRegionId] = useState<string>(expedition?.region ?? 'everest');
   const [category, setCategory] = useState(expedition?.category ?? 'trekking');
   const [navGroup, setNavGroup] = useState(expedition?.navGroup ?? 'Trekking in Nepal');
+  const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
+
+  useEffect(() => {
+    fetchDispatchCategories()
+      .then(setCategories)
+      .catch(() => {});
+  }, []);
   const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED'>(
     expedition?.status ?? 'PUBLISHED',
   );
@@ -76,6 +84,7 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
         titleJa,
         subtitleEn,
         summaryEn,
+        regionId,
         category,
         navGroup,
         status: nextStatus,
@@ -201,32 +210,38 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
                   className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600">Category</label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
-                >
-                  <option value="trekking">trekking</option>
-                  <option value="overland-jeep">overland-jeep</option>
-                  <option value="mountain-flight">mountain-flight</option>
-                  <option value="cultural-heritage">cultural-heritage</option>
-                </select>
-              </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-slate-600">
-                  Navbar Group Placement
+                  Category / Massif (Dynamic PostgreSQL)
                 </label>
                 <select
-                  value={navGroup}
-                  onChange={(e) => setNavGroup(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
+                  value={regionId}
+                  onChange={(e) => {
+                    const nextSlug = e.target.value;
+                    setRegionId(nextSlug);
+                    const matched = categories.find((c) => c.slug === nextSlug);
+                    if (matched) {
+                      if (matched.groupType === 'activity-category') {
+                        setCategory(matched.slug);
+                        setNavGroup(matched.nameEn);
+                      } else {
+                        setCategory('trekking');
+                        setNavGroup('Trekking in Nepal');
+                      }
+                    }
+                  }}
+                  className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-medium"
                 >
-                  <option value="Trekking in Nepal">Trekking in Nepal</option>
-                  <option value="Overland & Jeep Tours">Overland &amp; Jeep Tours</option>
-                  <option value="Mountain Flights">Mountain Flights</option>
-                  <option value="Cultural Tours">Cultural Tours</option>
+                  {categories.length === 0 ? (
+                    <option value={regionId}>{regionId}</option>
+                  ) : (
+                    categories.map((cat) => (
+                      <option key={cat.id} value={cat.slug}>
+                        {cat.nameEn} ({cat.nameJa}) —{' '}
+                        {cat.groupType === 'activity-category' ? 'Activity' : 'Trekking Massif'}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
               <div>

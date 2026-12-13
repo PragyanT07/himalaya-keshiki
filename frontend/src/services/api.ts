@@ -10,6 +10,7 @@ import type {
   BookingInquiryPayload,
   BookingRecord,
   BookingStatus,
+  CatalogCategoryRecord,
   DevBulkImportResponse,
   DevSession,
   EmailNotificationLogRecord,
@@ -70,13 +71,13 @@ async function apiFetch<T>(
   init?: RequestInit,
   withAuth = false,
 ): Promise<T> {
-  const session = withAuth ? getDispatchSession() : null;
+  const token = withAuth ? getAnyOperatorToken() : null;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((init?.headers as Record<string, string>) ?? {}),
   };
-  if (withAuth && session?.token) {
-    headers.Authorization = `Bearer ${session.token}`;
+  if (withAuth && token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -652,9 +653,15 @@ export async function authenticateDevStudio(
   return session;
 }
 
-export async function devBulkImportPdfs(files: File[]): Promise<DevBulkImportResponse> {
+export async function devBulkImportPdfs(
+  files: File[],
+  targetCategorySlug?: string,
+): Promise<DevBulkImportResponse> {
   const session = getDevSession();
   const formData = new FormData();
+  if (targetCategorySlug) {
+    formData.append('targetCategorySlug', targetCategorySlug);
+  }
   for (const file of files) {
     formData.append('files', file);
   }
@@ -879,10 +886,10 @@ export async function updateDispatchSettings(
 }
 
 export async function downloadDispatchBackup(): Promise<void> {
-  const session = getDispatchSession();
-  if (!session?.token) throw new Error('Authentication required');
+  const token = getAnyOperatorToken();
+  if (!token) throw new Error('Authentication required');
   const res = await fetch(`${API_BASE_URL}/api/dispatch/export-backup`, {
-    headers: { Authorization: `Bearer ${session.token}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`Backup export failed (${res.status})`);
   const blob = await res.blob();
@@ -894,4 +901,50 @@ export async function downloadDispatchBackup(): Promise<void> {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export async function fetchCategories(): Promise<CatalogCategoryRecord[]> {
+  if (!API_BASE_URL) return [];
+  try {
+    return await apiFetch<CatalogCategoryRecord[]>('/api/categories');
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchDispatchCategories(): Promise<CatalogCategoryRecord[]> {
+  return apiFetch<CatalogCategoryRecord[]>('/api/dispatch/categories', undefined, true);
+}
+
+export async function createDispatchCategory(
+  payload: Omit<CatalogCategoryRecord, 'id'>,
+): Promise<CatalogCategoryRecord> {
+  return apiFetch<CatalogCategoryRecord>(
+    '/api/dispatch/categories',
+    { method: 'POST', body: JSON.stringify(payload) },
+    true,
+  );
+}
+
+export async function updateDispatchCategory(
+  id: string,
+  payload: Partial<Omit<CatalogCategoryRecord, 'id'>>,
+): Promise<CatalogCategoryRecord> {
+  return apiFetch<CatalogCategoryRecord>(
+    `/api/dispatch/categories/${encodeURIComponent(id)}`,
+    { method: 'PUT', body: JSON.stringify(payload) },
+    true,
+  );
+}
+
+export async function deleteDispatchCategory(
+  id: string,
+  reassignToSlug?: string,
+): Promise<void> {
+  const q = reassignToSlug ? `?reassignToSlug=${encodeURIComponent(reassignToSlug)}` : '';
+  await apiFetch<{ deleted: boolean }>(
+    `/api/dispatch/categories/${encodeURIComponent(id)}${q}`,
+    { method: 'DELETE' },
+    true,
+  );
 }

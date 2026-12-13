@@ -12,8 +12,9 @@ import {
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 import type { DifficultyGrade, ElevationPoint, Expedition, RegionId } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
 
 const KANJI_NUMBERS = ['一', '二', '三', '四', '五', '六'];
@@ -393,12 +394,16 @@ export const ExpeditionShowcase: React.FC = () => {
                     }}
                   >
                     <div className="group relative h-full min-h-[340px] overflow-hidden bg-[#0F1B2E] sm:min-h-[440px]">
-                      <img
-                        src={resolveMediaUrl(activeExp.heroImage)}
-                        alt={lt(activeExp.title)}
-                        onError={handleImageError}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      {isCustomPhotoUrl(activeExp.heroImage) ? (
+                        <img
+                          src={resolveMediaUrl(activeExp.heroImage)}
+                          alt={lt(activeExp.title)}
+                          onError={handleImageError}
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <PhotoPlaceholderFrame title={lt(activeExp.title)} />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0B1322]/80 via-transparent to-[#0B1322]/20" />
 
                     {/* Top-Left Ordinal & Region Badge */}
@@ -546,12 +551,18 @@ export const ExpeditionShowcase: React.FC = () => {
                           : 'border-slate-200/70 bg-white/70 opacity-75 hover:opacity-100'
                       }`}
                     >
-                      <img
-                        src={exp.heroImage}
-                        alt={lt(exp.title)}
-                        onError={handleImageError}
-                        className="h-9 w-12 shrink-0 rounded object-cover"
-                      />
+                      {isCustomPhotoUrl(exp.heroImage) ? (
+                        <img
+                          src={resolveMediaUrl(exp.heroImage)}
+                          alt={lt(exp.title)}
+                          onError={handleImageError}
+                          className="h-9 w-12 shrink-0 rounded object-cover"
+                        />
+                      ) : (
+                        <div className="h-9 w-12 shrink-0 overflow-hidden rounded border border-slate-200">
+                          <PhotoPlaceholderFrame compact />
+                        </div>
+                      )}
                       <div className="min-w-0 max-w-[140px]">
                         <div className="text-[12px] font-semibold text-[#9A6B16] tabular-nums">
                           {String(idx + 1).padStart(2, '0')} · {exp.maxAltitudeM.toLocaleString()}m
@@ -613,12 +624,16 @@ export const ExpeditionShowcase: React.FC = () => {
                 >
                   {/* Image Stage (h-60) */}
                   <div className="relative h-60 overflow-hidden bg-[#0F1B2E]">
-                    <img
-                      src={exp.heroImage}
-                      alt={lt(exp.title)}
-                      onError={handleImageError}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+                    {isCustomPhotoUrl(exp.heroImage) ? (
+                      <img
+                        src={resolveMediaUrl(exp.heroImage)}
+                        alt={lt(exp.title)}
+                        onError={handleImageError}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <PhotoPlaceholderFrame title={lt(exp.title)} />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0B1322]/75 via-transparent to-transparent" />
 
                     {/* Top-Left Japanese Numeral & Region Badge */}

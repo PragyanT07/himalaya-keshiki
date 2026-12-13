@@ -3,8 +3,9 @@ import { ArrowRight, Award, CheckCircle2, MessageCircle, ShieldCheck } from 'luc
 import { useLocale } from '../context/LocaleContext';
 import { resolveMediaUrl } from '../services/api';
 import type { SherpaGuide } from '../types/expedition';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 interface PersonalGuidePanelProps {
   guide?: SherpaGuide;
@@ -80,13 +81,17 @@ export const PersonalGuidePanel: React.FC<PersonalGuidePanelProps> = ({
             if (next) setOverridePortrait(next);
           }}
         >
-          <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-            <img
-              src={resolveMediaUrl(portraitUrl)}
-              alt={guide.name}
-              onError={handleImageError}
-              className="h-full w-full rounded-lg object-cover ring-1 ring-slate-200"
-            />
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg ring-1 ring-slate-200 sm:h-24 sm:w-24">
+            {isCustomPhotoUrl(portraitUrl) ? (
+              <img
+                src={resolveMediaUrl(portraitUrl)}
+                alt={guide.name}
+                onError={handleImageError}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <PhotoPlaceholderFrame compact variant="light" />
+            )}
             <span className="absolute -bottom-1.5 -right-1.5 inline-flex items-center gap-1 rounded bg-[#D9381E] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-sm">
               NMA
             </span>

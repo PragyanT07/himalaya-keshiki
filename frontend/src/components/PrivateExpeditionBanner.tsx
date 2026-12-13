@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
-import { handleImageError } from '../utils/media';
+import { resolveMediaUrl } from '../services/api';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
+import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 interface PrivateExpeditionBannerProps {
   sectionData?: Record<string, unknown>;
@@ -10,6 +13,15 @@ interface PrivateExpeditionBannerProps {
 
 export const PrivateExpeditionBanner: React.FC<PrivateExpeditionBannerProps> = ({ sectionData }) => {
   const { locale } = useLocale();
+  const [overrideUrl, setOverrideUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOverrideUrl(null);
+  }, [sectionData?.imageUrl]);
+
+  const bannerImgUrl =
+    overrideUrl ??
+    (typeof sectionData?.imageUrl === 'string' ? sectionData.imageUrl : '');
 
   const whatsappCustomUrl =
     'https://wa.me/9779851184920?text=' +
@@ -81,16 +93,41 @@ export const PrivateExpeditionBanner: React.FC<PrivateExpeditionBannerProps> = (
             </div>
           </div>
 
-          {/* Right Atmospheric Himalayan Peak Photo with Horizontal Blend */}
-          <div className="relative min-h-[240px] lg:col-span-5">
-            <img
-              src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1400&q=85"
-              alt="Custom Himalayan Expedition"
-              onError={handleImageError}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0E1729] via-[#0E1729]/30 to-transparent lg:bg-gradient-to-r lg:from-[#0E1729] lg:via-[#0E1729]/35 lg:to-transparent" />
-          </div>
+          {/* Right Atmospheric Himalayan Peak Photo (or Text Placeholder) */}
+          <EditableImageSlot
+            label="Custom Expedition Banner Photo"
+            targetType="site_section"
+            targetId="custom_banner"
+            fieldKey="imageUrl"
+            slotKind="card"
+            currentUrl={bannerImgUrl}
+            badgePosition="top-right"
+            className="lg:col-span-5"
+            onUpdated={(res) => {
+              const next = (res.data as Record<string, unknown> | undefined)?.imageUrl;
+              if (typeof next === 'string') setOverrideUrl(next);
+            }}
+          >
+            <div className="relative h-full min-h-[240px]">
+              {isCustomPhotoUrl(bannerImgUrl) ? (
+                <img
+                  src={resolveMediaUrl(bannerImgUrl)}
+                  alt="Custom Himalayan Expedition"
+                  onError={handleImageError}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <PhotoPlaceholderFrame
+                  title={
+                    locale === 'ja'
+                      ? 'カスタム・貸切遠征'
+                      : 'Private & Bespoke Expeditions'
+                  }
+                />
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E1729] via-[#0E1729]/30 to-transparent lg:bg-gradient-to-r lg:from-[#0E1729] lg:via-[#0E1729]/35 lg:to-transparent" />
+            </div>
+          </EditableImageSlot>
         </div>
       </div>
     </section>

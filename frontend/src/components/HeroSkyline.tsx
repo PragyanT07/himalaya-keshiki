@@ -14,8 +14,9 @@ import {
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 import type { Expedition, RegionId } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
 
 interface RouteIndexItem {
@@ -88,20 +89,8 @@ const SEASON_OPTIONS: {
   },
 ];
 
-const GOLDEN_BACKDROPS: Record<string, string> = {
-  'everest-base-camp-kala-patthar':
-    'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=2200&q=90',
-  'gokyo-lakes-cho-la-pass':
-    'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=2200&q=90',
-  'annapurna-circuit-thorong-la':
-    'https://images.unsplash.com/photo-1585409677983-0f6c41ca9c3b?auto=format&fit=crop&w=2200&q=90',
-  'manaslu-circuit-larkya-la':
-    'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=90',
-  'langtang-valley-tserko-ri':
-    'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=90',
-  'mardi-himal-ridge-machhapuchhre':
-    'https://images.unsplash.com/photo-1486911278844-a81c5267e227?auto=format&fit=crop&w=2200&q=90',
-};
+const DEFAULT_EXPEDITION_EMPTY = true;
+void DEFAULT_EXPEDITION_EMPTY;
 
 export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = ({
   sectionData,
@@ -154,8 +143,7 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
     expeditions.find((e) => e.slug === selectedSlug) ?? expeditions[0];
 
   const backdropUrl =
-    (activeTrek ? GOLDEN_BACKDROPS[activeTrek.slug] : undefined) ??
-    'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=2200&q=90';
+    activeTrek && isCustomPhotoUrl(activeTrek.heroImage) ? activeTrek.heroImage : '';
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -197,21 +185,25 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
       ref={heroRef}
       className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden bg-[#0A1222] pt-6 pb-6 sm:pt-8 sm:pb-8"
     >
-      {/* Luminous Golden-Hour Himalayan Snow-Peak Backdrop */}
+      {/* Luminous Golden-Hour Himalayan Snow-Peak Backdrop (or calm Urushi gradient if no custom photo) */}
       <motion.div style={{ y: bgY }} className="pointer-events-none absolute inset-0">
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={backdropUrl}
-            src={resolveMediaUrl(backdropUrl)}
-            alt={activeTrek ? lt(activeTrek.title) : 'Himalaya Keshiki'}
-            onError={handleImageError}
-            initial={{ opacity: 0.55 }}
-            animate={{ opacity: 0.85 }}
-            exit={{ opacity: 0.45 }}
-            transition={{ duration: 0.65, ease: 'easeOut' }}
-            className="h-full w-full scale-105 object-cover"
-          />
-        </AnimatePresence>
+        {backdropUrl ? (
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={backdropUrl}
+              src={resolveMediaUrl(backdropUrl)}
+              alt={activeTrek ? lt(activeTrek.title) : 'Himalaya Keshiki'}
+              onError={handleImageError}
+              initial={{ opacity: 0.55 }}
+              animate={{ opacity: 0.85 }}
+              exit={{ opacity: 0.45 }}
+              transition={{ duration: 0.65, ease: 'easeOut' }}
+              className="h-full w-full scale-105 object-cover"
+            />
+          </AnimatePresence>
+        ) : (
+          <div className="h-full w-full bg-[radial-gradient(ellipse_at_top_right,_rgba(30,58,108,0.45),_transparent_55%),linear-gradient(135deg,#080D18_0%,#0F1B30_55%,#090E19_100%)]" />
+        )}
         <div
           className="absolute inset-0"
           style={{
@@ -552,12 +544,16 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
                 }}
               >
                 <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-md ring-1 ring-white/15">
-                  <img
-                    src={resolveMediaUrl(activeTrek.heroImage)}
-                    alt={activeTrek ? lt(activeTrek.title) : 'Himalaya Keshiki'}
-                    onError={handleImageError}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
+                  {isCustomPhotoUrl(activeTrek.heroImage) ? (
+                    <img
+                      src={resolveMediaUrl(activeTrek.heroImage)}
+                      alt={activeTrek ? lt(activeTrek.title) : 'Himalaya Keshiki'}
+                      onError={handleImageError}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <PhotoPlaceholderFrame title={lt(activeTrek.title)} />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0A1222]/65 via-transparent to-transparent" />
                   <div className="absolute left-3 top-3 rounded-md border border-white/16 bg-[#0A1222]/75 px-2.5 py-1 text-[13px] font-medium text-slate-100 backdrop-blur-md">
                     {lt(activeTrek.kigoBadge)}

@@ -10,12 +10,14 @@ import {
   Globe,
   HelpCircle,
   KeyRound,
+  Layers,
   LogOut,
   Mail,
   Plus,
   RefreshCw,
   Shield,
   Trash2,
+  UploadCloud,
   Users,
 } from 'lucide-react';
 import {
@@ -27,6 +29,7 @@ import {
   downloadDispatchBackup,
   duplicateDispatchExpedition,
   fetchBookings,
+  fetchDispatchCategories,
   fetchDispatchExpeditions,
   fetchDispatchFaqs,
   fetchDispatchJournal,
@@ -44,6 +47,8 @@ import {
   updateOperatorCredentials,
   verifyDispatchSession,
 } from '../services/api';
+import { CategoriesCmsPanel } from '../components/dispatch/CategoriesCmsPanel';
+import { DevBulkUploaderPanel } from '../components/dispatch/DevBulkUploaderPanel';
 import { ExpeditionFullEditorModal } from '../components/dispatch/ExpeditionFullEditorModal';
 import {
   HomeFaqManagerPanel,
@@ -53,6 +58,7 @@ import {
 import type {
   BookingRecord,
   BookingStatus,
+  CatalogCategoryRecord,
   EmailNotificationLogRecord,
   Expedition,
   HomeFaqRecord,
@@ -65,6 +71,8 @@ import type {
 } from '../types/api';
 
 type ConsoleTab =
+  | 'bulk-uploader'
+  | 'categories'
   | 'expeditions'
   | 'site-sections'
   | 'journal'
@@ -74,16 +82,31 @@ type ConsoleTab =
   | 'email-logs'
   | 'account';
 
-export const ThamelDispatchPage: React.FC = () => {
-  const [session, setSession] = useState<OperatorSession | null>(() => getDispatchSession());
+interface ThamelDispatchPageProps {
+  isDevMode?: boolean;
+  devId?: string;
+  onDevSignOut?: () => void;
+}
+
+export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
+  isDevMode = false,
+  devId,
+  onDevSignOut,
+}) => {
+  const [session, setSession] = useState<OperatorSession | null>(() =>
+    isDevMode ? null : getDispatchSession(),
+  );
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<ConsoleTab>('expeditions');
+  const [activeTab, setActiveTab] = useState<ConsoleTab>(
+    isDevMode ? 'bulk-uploader' : 'expeditions',
+  );
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingFilter, setBookingFilter] = useState<'All' | BookingStatus>('All');
+  const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [siteSections, setSiteSections] = useState<SiteSectionRecord[]>([]);
   const [journalPosts, setJournalPosts] = useState<JournalPostRecord[]>([]);
@@ -118,27 +141,39 @@ export const ThamelDispatchPage: React.FC = () => {
     window.setTimeout(() => setToast(null), 3000);
   };
 
+  const effectiveSession: OperatorSession | null = isDevMode
+    ? devId
+      ? {
+          token: '',
+          accountId: devId,
+          username: devId,
+          email: 'dev@himalayakeshiki.com',
+          displayName: 'Dev Studio (Admin)',
+          role: 'ADMIN',
+          issuedAt: new Date().toISOString(),
+        }
+      : null
+    : session;
+
   useEffect(() => {
-    if (!session) return;
-    verifyDispatchSession().then((ok) => {
-      if (!ok) {
-        setSession(null);
-        return;
-      }
-      setNewUsername(session.username);
-      setNewEmail(session.email);
+    if (!effectiveSession) return;
+    const loadWorkspace = () => {
+      setNewUsername(effectiveSession.username);
+      setNewEmail(effectiveSession.email);
       Promise.all([
         fetchBookings(),
+        fetchDispatchCategories(),
         fetchDispatchExpeditions(),
         fetchTrekkerStories(undefined, true),
         fetchDispatchSiteSections(),
         fetchDispatchJournal(),
         fetchDispatchFaqs(),
         fetchEmailLogs(),
-        session.role === 'ADMIN' ? fetchStaffAccounts() : Promise.resolve([]),
+        effectiveSession.role === 'ADMIN' ? fetchStaffAccounts() : Promise.resolve([]),
       ])
-        .then(([b, e, s, sec, jrn, fq, logs, a]) => {
+        .then(([b, cats, e, s, sec, jrn, fq, logs, a]) => {
           setBookings(b);
+          setCategories(cats);
           setExpeditions(e);
           setStories(s);
           setSiteSections(sec);
@@ -148,10 +183,23 @@ export const ThamelDispatchPage: React.FC = () => {
           setAccounts(a);
         })
         .catch(() => {
-          setSession(getDispatchSession());
+          if (!isDevMode) setSession(getDispatchSession());
         });
+    };
+
+    if (isDevMode) {
+      loadWorkspace();
+      return;
+    }
+
+    verifyDispatchSession().then((ok) => {
+      if (!ok) {
+        setSession(null);
+        return;
+      }
+      loadWorkspace();
     });
-  }, [session]);
+  }, [session, devId, isDevMode]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,6 +217,10 @@ export const ThamelDispatchPage: React.FC = () => {
   };
 
   const handleSignOut = () => {
+    if (isDevMode && onDevSignOut) {
+      onDevSignOut();
+      return;
+    }
     signOutDispatch();
     setSession(null);
   };
@@ -238,7 +290,7 @@ export const ThamelDispatchPage: React.FC = () => {
   };
 
   // Unauthenticated Minimal Kathmandu Dispatch Login Gate (Zero credential hints)
-  if (!session) {
+  if (!effectiveSession) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0B111E] px-4 py-16 text-white">
         <div className="w-full max-w-md rounded-lg border border-white/15 bg-[#11192E] p-8 shadow-2xl">
@@ -421,10 +473,12 @@ export const ThamelDispatchPage: React.FC = () => {
             </div>
             <div>
               <div className="font-serif text-xl font-medium text-white">
-                Thamel Operations Dispatch
+                {isDevMode ? 'Himalaya Keshiki · Unified Dev & Admin Studio' : 'Thamel Operations Dispatch'}
               </div>
               <div className="text-[13px] text-slate-300">
-                Operator: {session.displayName} ({session.username})
+                {isDevMode
+                  ? `Developer: ${effectiveSession.username} · Smart PDF Guardrails + Full CMS`
+                  : `Operator: ${effectiveSession.displayName} (${effectiveSession.username})`}
               </div>
             </div>
           </div>
@@ -432,13 +486,13 @@ export const ThamelDispatchPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-semibold ${
-                session.role === 'ADMIN'
+                effectiveSession.role === 'ADMIN'
                   ? 'bg-[#D9381E] text-white'
                   : 'bg-white/10 text-[#E6B85C]'
               }`}
             >
               <Shield className="h-3.5 w-3.5" />
-              <span>{session.role}</span>
+              <span>{isDevMode ? 'DEV · ADMIN' : effectiveSession.role}</span>
             </span>
 
             <button
@@ -480,6 +534,10 @@ export const ThamelDispatchPage: React.FC = () => {
         {/* Console Tab Navigation */}
         <div className="mb-8 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm">
           {[
+            ...(isDevMode
+              ? [{ id: 'bulk-uploader' as ConsoleTab, label: '0. Mass PDF Uploader', icon: UploadCloud }]
+              : []),
+            { id: 'categories' as ConsoleTab, label: 'Categories & Massifs', icon: Layers },
             { id: 'expeditions' as ConsoleTab, label: '1. Expeditions, Tours & Flights', icon: Calendar },
             { id: 'site-sections' as ConsoleTab, label: '2. Home Page & Global Sections', icon: Globe },
             { id: 'journal' as ConsoleTab, label: '3. Himalayan Journal (Blogs)', icon: BookOpen },
@@ -487,7 +545,9 @@ export const ThamelDispatchPage: React.FC = () => {
             { id: 'bookings' as ConsoleTab, label: '5. Bookings & Inquiries', icon: ClipboardList },
             { id: 'guides' as ConsoleTab, label: '6. Guides & Reviews', icon: Users },
             { id: 'email-logs' as ConsoleTab, label: '7. Email Logs', icon: Mail },
-            { id: 'account' as ConsoleTab, label: 'Operator Account', icon: KeyRound },
+            ...(!isDevMode
+              ? [{ id: 'account' as ConsoleTab, label: 'Operator Account', icon: KeyRound }]
+              : []),
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -508,6 +568,29 @@ export const ThamelDispatchPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Tab 0: Stealth Mass PDF Uploader (Dev Mode Only) */}
+        {isDevMode && activeTab === 'bulk-uploader' && (
+          <DevBulkUploaderPanel
+            categories={categories}
+            catalog={expeditions}
+            onCommitted={async () => {
+              setExpeditions(await fetchDispatchExpeditions());
+            }}
+            onToast={showToast}
+          />
+        )}
+
+        {/* Categories & Massifs Manager */}
+        {activeTab === 'categories' && (
+          <CategoriesCmsPanel
+            categories={categories}
+            onRefresh={async () => {
+              setCategories(await fetchDispatchCategories());
+            }}
+            onToast={showToast}
+          />
+        )}
 
         {/* Tab 1: Inquiries & Reservations */}
         {activeTab === 'bookings' && (
@@ -944,7 +1027,7 @@ export const ThamelDispatchPage: React.FC = () => {
               </button>
             </form>
 
-            {session.role === 'ADMIN' && (
+            {effectiveSession.role === 'ADMIN' && (
               <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="mb-4 font-serif text-2xl font-medium text-[#0F1B2E]">
                   Staff Role Management (ADMIN)

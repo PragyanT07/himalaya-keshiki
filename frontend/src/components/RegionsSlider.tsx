@@ -4,8 +4,9 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchRegions, fetchSiteContent, resolveMediaUrl } from '../services/api';
 import type { RegionMeta } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 export const RegionsSlider: React.FC = () => {
   const { locale, t, lt } = useLocale();
@@ -117,12 +118,16 @@ export const RegionsSlider: React.FC = () => {
                 }}
               >
                 <div className="relative h-52 w-full overflow-hidden bg-[#0F1B2E]">
-                  <img
-                    src={resolveMediaUrl(imgUrl)}
-                    alt={lt(region.name)}
-                    onError={handleImageError}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
+                  {isCustomPhotoUrl(imgUrl) ? (
+                    <img
+                      src={resolveMediaUrl(imgUrl)}
+                      alt={lt(region.name)}
+                      onError={handleImageError}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <PhotoPlaceholderFrame title={lt(region.name)} />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0B1322]/55 via-transparent to-transparent" />
 
                   {/* Top-Left Numeral & Kanji Badge */}

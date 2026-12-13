@@ -55,8 +55,8 @@ export interface ParsedItineraryItem {
 export interface ParsedExpeditionDto {
   slug: string;
   regionId: string;
-  category: OfferingCategory;
-  navGroup: NavGroup;
+  category: string;
+  navGroup: string;
   categoryLabelEn: string;
   categoryLabelJa: string;
   status: 'DRAFT' | 'PUBLISHED';
@@ -136,51 +136,36 @@ const REGION_DEFAULTS: Record<
     coords: '27°59\'46"N 86°49\'43"E',
     lat: 27.9961,
     lng: 86.8286,
-    hero: 'https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?auto=format&fit=crop&w=1200&q=85',
-    gallery: [
-      'https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?auto=format&fit=crop&w=1200&q=85',
-      'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
-    ],
+    hero: '',
+    gallery: [],
   },
   annapurna: {
     coords: '28°35\'46"N 83°49\'13"E',
     lat: 28.5961,
     lng: 83.8203,
-    hero: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
-    gallery: [
-      'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
-      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85',
-    ],
+    hero: '',
+    gallery: [],
   },
   manaslu: {
     coords: '28°33\'00"N 84°33\'35"E',
     lat: 28.55,
     lng: 84.5597,
-    hero: 'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1200&q=85',
-    gallery: [
-      'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1200&q=85',
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85',
-    ],
+    hero: '',
+    gallery: [],
   },
   langtang: {
     coords: '28°12\'51"N 85°33\'20"E',
     lat: 28.2142,
     lng: 85.5556,
-    hero: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85',
-    gallery: [
-      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85',
-      'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=85',
-    ],
+    hero: '',
+    gallery: [],
   },
   'kathmandu-pokhara': {
     coords: '27°42\'54"N 85°18\'44"E',
     lat: 27.715,
     lng: 85.3122,
-    hero: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
-    gallery: [
-      'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=85',
-      'https://images.unsplash.com/photo-1585409677983-0f6c41ca9c3b?auto=format&fit=crop&w=1200&q=85',
-    ],
+    hero: '',
+    gallery: [],
   },
 };
 
@@ -221,92 +206,45 @@ function slugify(input: string): string {
     .slice(0, 80);
 }
 
-function classifyOffering(text: string, title: string): {
-  category: OfferingCategory;
-  navGroup: NavGroup;
+export interface CategoryAssignment {
+  slug: string;
+  groupType: string;
+  nameEn: string;
+  nameJa: string;
+  heroImage?: string;
+}
+
+function resolveCategoryAssignment(override?: CategoryAssignment): {
+  category: string;
+  navGroup: string;
   categoryLabelEn: string;
   categoryLabelJa: string;
   regionId: string;
 } {
-  const titleLower = title.toLowerCase();
-  const combined = `${title}\n${text}`.toLowerCase();
+  const target = override ?? {
+    slug: 'everest',
+    groupType: 'trekking-massif',
+    nameEn: 'Everest / Khumbu',
+    nameJa: 'エベレスト / クンブ',
+  };
 
-  let category: OfferingCategory = 'trekking';
-  let navGroup: NavGroup = 'Trekking in Nepal';
-  let categoryLabelEn = 'Locally Guided Himalayan Expedition';
-  let categoryLabelJa = '現地専属ガイド付きヒマラヤ遠征';
-
-  if (
-    titleLower.includes('flight') ||
-    titleLower.includes('helicopter') ||
-    titleLower.includes('heli ')
-  ) {
-    category = 'mountain-flight';
-    navGroup = 'Mountain Flights';
-    categoryLabelEn = 'Scenic Himalayan Mountain Flight';
-    categoryLabelJa = 'ヒマラヤ遊覧フライト';
-  } else if (
-    titleLower.includes('jeep') ||
-    titleLower.includes('4wd') ||
-    titleLower.includes('overland')
-  ) {
-    category = 'overland-jeep';
-    navGroup = 'Overland & Jeep Tours';
-    categoryLabelEn = 'Private 4WD Overland Expedition';
-    categoryLabelJa = '4WDランドクルーザー山岳周遊';
-  } else if (
-    !titleLower.includes('trek') &&
-    !titleLower.includes('circuit') &&
-    !titleLower.includes('peak') &&
-    !titleLower.includes('pass') &&
-    (titleLower.includes('cultural') ||
-      titleLower.includes('heritage') ||
-      titleLower.includes('pilgrimage') ||
-      titleLower.includes('safari') ||
-      titleLower.includes('city tour') ||
-      titleLower.includes('lumbini') ||
-      titleLower.includes('chitwan') ||
-      titleLower.includes('pokhara') ||
-      titleLower.includes('tour'))
-  ) {
-    category = 'cultural-heritage';
-    navGroup = 'Cultural Tours';
-    categoryLabelEn = 'Cultural & Heritage Discovery';
-    categoryLabelJa = 'ネパール文化遺産・歴史紀行';
+  if (target.groupType === 'activity-category') {
+    return {
+      category: target.slug,
+      navGroup: target.nameEn,
+      categoryLabelEn: target.nameEn,
+      categoryLabelJa: target.nameJa,
+      regionId: target.slug,
+    };
   }
 
-  let regionId = 'annapurna';
-  if (
-    combined.includes('everest') ||
-    combined.includes('khumbu') ||
-    combined.includes('gokyo') ||
-    combined.includes('kala patthar') ||
-    combined.includes('namche') ||
-    combined.includes('ama dablam') ||
-    combined.includes('island peak')
-  ) {
-    regionId = 'everest';
-  } else if (combined.includes('manaslu') || combined.includes('larkya')) {
-    regionId = 'manaslu';
-  } else if (
-    combined.includes('langtang') ||
-    combined.includes('tserko') ||
-    combined.includes('gosainkunda') ||
-    combined.includes('gosaikunda') ||
-    combined.includes('tamang')
-  ) {
-    regionId = 'langtang';
-  } else if (
-    (combined.includes('kathmandu') || combined.includes('lumbini') || combined.includes('chitwan')) &&
-    !combined.includes('annapurna') &&
-    !combined.includes('jomsom') &&
-    !combined.includes('muktinath') &&
-    !combined.includes('mustang')
-  ) {
-    regionId = 'kathmandu-pokhara';
-  }
-
-  return { category, navGroup, categoryLabelEn, categoryLabelJa, regionId };
+  return {
+    category: 'trekking',
+    navGroup: 'Trekking in Nepal',
+    categoryLabelEn: 'Locally Guided Himalayan Expedition',
+    categoryLabelJa: '現地専属ガイド付きヒマラヤ遠征',
+    regionId: target.slug,
+  };
 }
 
 function parseAtAGlance(sectionText: string): AtAGlanceItem[] {
@@ -539,7 +477,11 @@ function parseFaqs(sectionText: string) {
   return faqs;
 }
 
-export function parseExpeditionText(rawText: string, filename?: string): ParsedExpeditionDto {
+export function parseExpeditionText(
+  rawText: string,
+  filename?: string,
+  categoryOverride?: CategoryAssignment,
+): ParsedExpeditionDto {
   const footerMatch = rawText.match(
     /Himalaya\s+Keshiki\s*[•·]\s*(.+?)\s*(?:\t|\s{2,})?Page\s+\d+\s+of\s+\d+/i,
   );
@@ -666,8 +608,8 @@ export function parseExpeditionText(rawText: string, filename?: string): ParsedE
     `Curated Himalayan journey: ${titleEn}`;
 
   const atAGlance = parseAtAGlance((sections.atAGlance ?? []).join('\n'));
-  const classification = classifyOffering(cleanedRaw, titleLine);
-  const regionDefaults = REGION_DEFAULTS[classification.regionId] ?? REGION_DEFAULTS.annapurna;
+  const classification = resolveCategoryAssignment(categoryOverride);
+  const regionDefaults = REGION_DEFAULTS[classification.regionId] ?? REGION_DEFAULTS.everest;
 
   const durationFromGlance = atAGlance.find((i) => /duration/i.test(i.label))?.value ?? '';
   const durationMatch =
@@ -1059,6 +1001,7 @@ export function classifyDocumentText(
 export async function validateAndParsePdf(
   buffer: Buffer,
   filename: string,
+  categoryOverride?: CategoryAssignment,
 ): Promise<ValidatedPdfResult> {
   const warnings: string[] = [];
 
@@ -1187,7 +1130,7 @@ export async function validateAndParsePdf(
   }
 
   // 4. Parse Expedition Dossier + check filename region mismatch
-  const draft = parseExpeditionText(extractedText, filename);
+  const draft = parseExpeditionText(extractedText, filename, categoryOverride);
   const targetHaystack = `${draft.titleEn} ${draft.subtitleEn} ${draft.atAGlance.map((a) => a.value).join(' ')}`.toLowerCase();
 
   for (const kw of filenameRegions) {

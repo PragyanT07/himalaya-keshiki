@@ -12,14 +12,15 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
-import { fetchExpeditions, fetchRegions } from '../services/api';
-import type { Expedition, RegionId, RegionMeta } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { fetchCategories, fetchExpeditions, fetchRegions, resolveMediaUrl } from '../services/api';
+import type { CatalogCategoryRecord, Expedition, RegionMeta } from '../types/api';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 type DropdownKey = 'trekking' | 'activities' | 'company' | null;
 
-const ATLAS_REGION_GROUPS: { id: RegionId; labelJa: string; labelEn: string }[] = [
+const ATLAS_REGION_GROUPS: { id: string; labelJa: string; labelEn: string }[] = [
   { id: 'everest', labelJa: 'エベレスト / クンブ山群', labelEn: 'Everest / Khumbu' },
   { id: 'annapurna', labelJa: 'アンナプルナ山群', labelEn: 'Annapurna Massif' },
   { id: 'langtang', labelJa: 'ランタン谷', labelEn: 'Langtang Valley' },
@@ -32,9 +33,10 @@ export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [regions, setRegions] = useState<RegionMeta[]>([]);
-  const [activeRegion, setActiveRegion] = useState<RegionId>('everest');
+  const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
+  const [activeRegion, setActiveRegion] = useState<string>('everest');
   const [previewTrek, setPreviewTrek] = useState<Expedition | null>(null);
-  const [mobileExpandedRegion, setMobileExpandedRegion] = useState<RegionId | null>('everest');
+  const [mobileExpandedRegion, setMobileExpandedRegion] = useState<string | null>('everest');
 
   const navRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -46,7 +48,32 @@ export const Navbar: React.FC = () => {
       if (list.length > 0) setPreviewTrek(list[0]);
     });
     fetchRegions().then(setRegions);
+    fetchCategories().then((cats) => {
+      setCategories(cats);
+      const firstMassif = cats.find((c) => c.groupType === 'trekking-massif');
+      if (firstMassif) {
+        setActiveRegion(firstMassif.slug);
+        setMobileExpandedRegion(firstMassif.slug);
+      }
+    });
   }, []);
+
+  const trekkingMassifs =
+    categories.filter((c) => c.groupType === 'trekking-massif').length > 0
+      ? categories.filter((c) => c.groupType === 'trekking-massif').map((c) => ({
+          id: c.slug,
+          labelJa: c.nameJa,
+          labelEn: c.nameEn,
+          subtitle: locale === 'ja' ? c.subtitleJa || c.subtitleEn : c.subtitleEn,
+        }))
+      : ATLAS_REGION_GROUPS.map((g) => ({
+          id: g.id,
+          labelJa: g.labelJa,
+          labelEn: g.labelEn,
+          subtitle: regions.find((r) => r.id === g.id)?.altitudeRange ?? '',
+        }));
+
+  const activityCategories = categories.filter((c) => c.groupType === 'activity-category');
 
   const filteredTreks = expeditions.filter((e) => e.region === activeRegion);
 
@@ -236,7 +263,7 @@ export const Navbar: React.FC = () => {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden items-center gap-5 lg:flex">
+            <nav className="hidden items-center gap-2 lg:flex xl:gap-4">
               <button
                 type="button"
                 onClick={() => setOpenMenu(openMenu === 'trekking' ? null : 'trekking')}
@@ -296,36 +323,69 @@ export const Navbar: React.FC = () => {
                         </button>
                       ))}
 
-                      {expeditions.filter(
-                        (e) =>
-                          e.navGroup &&
-                          e.navGroup !== 'Trekking in Nepal',
-                      ).length > 0 && (
-                        <div className="mt-2 border-t border-white/10 pt-2">
-                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
-                            {locale === 'ja'
-                              ? 'ジープ・遊覧飛行・文化ツアー'
-                              : 'Jeep, Flight & Cultural Tours'}
-                          </div>
-                          {expeditions
-                            .filter(
-                              (e) =>
-                                e.navGroup && e.navGroup !== 'Trekking in Nepal',
-                            )
-                            .map((exp) => (
-                              <Link
-                                key={exp.id}
-                                to={`/trek/${exp.slug}`}
-                                onClick={() => setOpenMenu(null)}
-                                className="flex items-center justify-between rounded-md px-3 py-2 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
-                              >
-                                <span className="truncate pr-2">{lt(exp.title)}</span>
-                                <span className="shrink-0 text-[11px] text-[#C69214]">
-                                  {exp.navGroup}
-                                </span>
-                              </Link>
-                            ))}
+                      {activityCategories.length > 0 ? (
+                        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2">
+                          {activityCategories.map((actCat) => {
+                            const matched = expeditions.filter(
+                              (e) => e.category === actCat.slug || e.region === actCat.slug,
+                            );
+                            return (
+                              <div key={actCat.id} className="space-y-0.5">
+                                <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
+                                  {locale === 'ja' ? actCat.nameJa : actCat.nameEn}
+                                </div>
+                                {matched.length === 0 ? (
+                                  <div className="px-3 py-1 text-xs text-slate-500">
+                                    {locale === 'ja' ? '準備中' : 'No routes yet'}
+                                  </div>
+                                ) : (
+                                  matched.map((exp) => (
+                                    <Link
+                                      key={exp.id}
+                                      to={`/trek/${exp.slug}`}
+                                      onClick={() => setOpenMenu(null)}
+                                      className="flex items-center justify-between rounded-md px-3 py-1.5 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                                    >
+                                      <span className="truncate pr-2">{lt(exp.title)}</span>
+                                    </Link>
+                                  ))
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
+                      ) : (
+                        expeditions.filter(
+                          (e) =>
+                            e.navGroup &&
+                            e.navGroup !== 'Trekking in Nepal',
+                        ).length > 0 && (
+                          <div className="mt-2 border-t border-white/10 pt-2">
+                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
+                              {locale === 'ja'
+                                ? 'ジープ・遊覧飛行・文化ツアー'
+                                : 'Jeep, Flight & Cultural Tours'}
+                            </div>
+                            {expeditions
+                              .filter(
+                                (e) =>
+                                  e.navGroup && e.navGroup !== 'Trekking in Nepal',
+                              )
+                              .map((exp) => (
+                                <Link
+                                  key={exp.id}
+                                  to={`/trek/${exp.slug}`}
+                                  onClick={() => setOpenMenu(null)}
+                                  className="flex items-center justify-between rounded-md px-3 py-2 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                                >
+                                  <span className="truncate pr-2">{lt(exp.title)}</span>
+                                  <span className="shrink-0 text-[11px] text-[#C69214]">
+                                    {exp.navGroup}
+                                  </span>
+                                </Link>
+                              ))}
+                          </div>
+                        )
                       )}
                     </motion.div>
                   )}
@@ -391,8 +451,8 @@ export const Navbar: React.FC = () => {
               </button>
 
               <Link
-                to="/trek/everest-base-camp-kala-patthar"
-                className="rounded-md bg-[#D9381E] px-4 py-2 text-[13px] font-medium text-[#F8FAFC] shadow-[0_6px_20px_rgba(217,56,30,0.3)] transition-all duration-200 hover:bg-[#B91C1C]"
+                to={expeditions[0] ? `/trek/${expeditions[0].slug}` : '/#expeditions'}
+                className="shrink-0 whitespace-nowrap rounded-md bg-[#D9381E] px-3 py-2 text-[13px] font-medium text-[#F8FAFC] shadow-[0_6px_20px_rgba(217,56,30,0.3)] transition-all duration-200 hover:bg-[#B91C1C] xl:px-4"
               >
                 {t('navQuickEbc')}
               </Link>
@@ -428,8 +488,8 @@ export const Navbar: React.FC = () => {
                       {t('atlasRegions')}
                     </div>
                     <div className="space-y-1.5">
-                      {ATLAS_REGION_GROUPS.map((grp) => {
-                        const meta = regions.find((r) => r.id === grp.id) ?? regions[0];
+                      {trekkingMassifs.map((grp) => {
+                        const meta = regions.find((r) => r.id === grp.id);
                         const active = grp.id === activeRegion;
                         return (
                           <button
@@ -448,7 +508,7 @@ export const Navbar: React.FC = () => {
                                 {locale === 'ja' ? grp.labelJa : grp.labelEn}
                               </div>
                               <div className="mt-0.5 text-xs text-[#C69214]">
-                                {meta?.altitudeRange ?? ''}
+                                {grp.subtitle || meta?.altitudeRange || ''}
                               </div>
                             </div>
                             <span className="font-mincho text-xs text-slate-400">
@@ -498,7 +558,13 @@ export const Navbar: React.FC = () => {
                               <span>{trek.maxAltitudeM.toLocaleString()}m</span>
                               <span>·</span>
                               <span>
-                                {trek.durationDays} {t('labelDaysUnit')}
+                                {trek.durationDays === 1
+                                  ? locale === 'ja'
+                                    ? '1 日間'
+                                    : '1 DAY'
+                                  : locale === 'ja'
+                                    ? `${trek.durationDays} 日間`
+                                    : `${trek.durationDays} DAYS`}
                               </span>
                               <span>·</span>
                               <span className="text-[#C69214]">
@@ -523,12 +589,16 @@ export const Navbar: React.FC = () => {
                         {t('atlasPreview')}
                       </div>
                       <div className="relative h-40 w-full overflow-hidden rounded-md border border-white/16">
-                        <img
-                          src={previewTrek.heroImage}
-                          alt={lt(previewTrek.title)}
-                          onError={handleImageError}
-                          className="h-full w-full object-cover"
-                        />
+                        {isCustomPhotoUrl(previewTrek.heroImage) ? (
+                          <img
+                            src={resolveMediaUrl(previewTrek.heroImage)}
+                            alt={lt(previewTrek.title)}
+                            onError={handleImageError}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <PhotoPlaceholderFrame title={lt(previewTrek.title)} />
+                        )}
                         <div className="absolute bottom-2 left-2 rounded-md bg-[#080B12]/80 px-2.5 py-1 text-[13px] text-[#C69214] backdrop-blur-sm">
                           {previewTrek.gpsCoordinates}
                         </div>
@@ -637,8 +707,8 @@ export const Navbar: React.FC = () => {
                   <div className="text-xs font-medium tracking-wider text-[#C69214]">
                     {t('navTrekking')}
                   </div>
-                  {ATLAS_REGION_GROUPS.map((grp) => {
-                    const meta = regions.find((r) => r.id === grp.id) ?? regions[0];
+                  {trekkingMassifs.map((grp) => {
+                    const meta = regions.find((r) => r.id === grp.id);
                     const isOpen = mobileExpandedRegion === grp.id;
                     const treks = expeditions.filter((e) => e.region === grp.id);
                     return (
@@ -656,7 +726,7 @@ export const Navbar: React.FC = () => {
                               {locale === 'ja' ? grp.labelJa : grp.labelEn}
                             </div>
                             <div className="text-[13px] text-[#C69214]">
-                              {meta?.altitudeRange ?? ''}
+                              {grp.subtitle || meta?.altitudeRange || ''}
                             </div>
                           </div>
                           <ChevronDown

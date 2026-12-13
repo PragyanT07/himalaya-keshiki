@@ -91,12 +91,8 @@ export interface ApiResponse<T> {
 export interface ParsedExpeditionDraft {
   slug: string;
   regionId: string;
-  category: 'trekking' | 'overland-jeep' | 'mountain-flight' | 'cultural-heritage';
-  navGroup:
-    | 'Trekking in Nepal'
-    | 'Overland & Jeep Tours'
-    | 'Mountain Flights'
-    | 'Cultural Tours';
+  category: string;
+  navGroup: string;
   categoryLabelEn: string;
   categoryLabelJa: string;
   status: 'DRAFT' | 'PUBLISHED';
@@ -203,6 +199,20 @@ export interface HomeFaqRecord {
 export interface SiteSettingsRecord {
   defaultLocale: 'ja' | 'en';
   defaultCurrency: 'JPY' | 'USD';
+}
+
+export interface CatalogCategoryRecord {
+  id: string;
+  slug: string;
+  groupType: 'trekking-massif' | 'activity-category';
+  nameEn: string;
+  nameJa: string;
+  subtitleEn: string;
+  subtitleJa: string;
+  descriptionEn: string;
+  heroImage: string;
+  sortOrder: number;
+  isActive: boolean;
 }
 
 export interface SiteContentResponse {

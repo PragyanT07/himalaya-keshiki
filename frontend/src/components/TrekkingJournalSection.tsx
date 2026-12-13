@@ -4,8 +4,9 @@ import { ArrowRight, BookOpen, CheckCircle2, X } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchJournalArticles, resolveMediaUrl } from '../services/api';
 import type { JournalArticle, JournalPostRecord } from '../types/api';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 const CATEGORY_TAGS = [
   { ja: '安全・高山病対策', en: 'SAFETY & PHYSIOLOGY' },
@@ -219,12 +220,16 @@ export const TrekkingJournalSection: React.FC<{ cmsPosts?: JournalPostRecord[] }
                   }}
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0E1729]">
-                    <img
-                      src={resolveMediaUrl(imgUrl)}
-                      alt={lt(art.title)}
-                      onError={handleImageError}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+                    {isCustomPhotoUrl(imgUrl) ? (
+                      <img
+                        src={resolveMediaUrl(imgUrl)}
+                        alt={lt(art.title)}
+                        onError={handleImageError}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <PhotoPlaceholderFrame title={lt(art.title)} />
+                    )}
                   </div>
                 </EditableImageSlot>
                 <div className="p-6">
@@ -268,12 +273,16 @@ export const TrekkingJournalSection: React.FC<{ cmsPosts?: JournalPostRecord[] }
         >
           <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white text-[#0F1B2E] shadow-2xl">
             <div className="relative h-52 w-full overflow-hidden bg-[#0E1729] sm:h-64">
-              <img
-                src={activeArticle.imageUrl}
-                alt={lt(activeArticle.title)}
-                onError={handleImageError}
-                className="h-full w-full object-cover"
-              />
+              {isCustomPhotoUrl(activeArticle.imageUrl) ? (
+                <img
+                  src={resolveMediaUrl(activeArticle.imageUrl)}
+                  alt={lt(activeArticle.title)}
+                  onError={handleImageError}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <PhotoPlaceholderFrame title={lt(activeArticle.title)} />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#0E1729]/85 via-[#0E1729]/25 to-transparent" />
               <button
                 type="button"

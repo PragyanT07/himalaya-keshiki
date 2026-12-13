@@ -10,6 +10,7 @@ import {
 } from '../lib/emailService';
 import { mapExpeditionToDto, mapInquiryToRecord, mapReviewToStory } from '../lib/mappers';
 import { prisma } from '../lib/prisma';
+import { seedCatalogCategories } from '../lib/seedCategories';
 import { type AuthenticatedRequest, optionalOperatorOrDev } from '../middleware/auth';
 import { validateBody, validateQuery } from '../middleware/validate';
 
@@ -271,6 +272,21 @@ publicRouter.post(
     });
   },
 );
+
+publicRouter.get('/categories', async (_req, res) => {
+  let rows = await prisma.catalogCategory.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  });
+  if (rows.length === 0) {
+    await seedCatalogCategories();
+    rows = await prisma.catalogCategory.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+  res.json(rows);
+});
 
 publicRouter.get('/settings', async (_req, res) => {
   const settings = await prisma.siteSettings.upsert({

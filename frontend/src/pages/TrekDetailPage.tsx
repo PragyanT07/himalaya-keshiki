@@ -23,6 +23,7 @@ import {
 import { useLocale } from '../context/LocaleContext';
 import { useCurator } from '../context/CuratorContext';
 import {
+  fetchCategories,
   fetchExpeditionBySlug,
   fetchFaqs,
   fetchRegions,
@@ -31,6 +32,7 @@ import {
   submitBookingInquiry,
 } from '../services/api';
 import type {
+  CatalogCategoryRecord,
   Expedition,
   ExpeditionAddonId,
   FaqItem,
@@ -42,8 +44,9 @@ import { ElevationChart } from '../components/ElevationChart';
 import { PersonalGuidePanel } from '../components/PersonalGuidePanel';
 import { BookingSidebar } from '../components/BookingSidebar';
 import { EditableImageSlot } from '../components/EditableImageSlot';
+import { PhotoPlaceholderFrame } from '../components/PhotoPlaceholderFrame';
 import { ShareStoryModal } from '../components/ShareStoryModal';
-import { handleImageError } from '../utils/media';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { useDocumentHead } from '../utils/seo';
 
 const JUMP_SECTIONS = [
@@ -69,6 +72,7 @@ export const TrekDetailPage: React.FC = () => {
 
   const [expedition, setExpedition] = useState<Expedition | null>(null);
   const [regions, setRegions] = useState<RegionMeta[]>([]);
+  const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [allStories, setAllStories] = useState<TrekkerStory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,13 +111,15 @@ export const TrekDetailPage: React.FC = () => {
     Promise.all([
       fetchExpeditionBySlug(slug ?? ''),
       fetchRegions(),
+      fetchCategories(),
       fetchFaqs(),
       fetchTrekkerStories(),
-    ]).then(([data, regionList, faqList, storyList]) => {
+    ]).then(([data, regionList, catList, faqList, storyList]) => {
       if (!active) return;
       setExpedition(data);
       setDraftStatus(data?.status === 'DRAFT' ? 'DRAFT' : null);
       setRegions(regionList);
+      setCategories(catList);
       setFaqs(faqList);
       if (faqList.length > 0) setOpenFaqId(faqList[0].id);
       setAllStories(storyList);
@@ -204,6 +210,16 @@ export const TrekDetailPage: React.FC = () => {
   }
 
   const regionMeta = regions.find((r) => r.id === expedition.region);
+  const matchedCategory =
+    categories.find((c) => c.slug === expedition.region) ??
+    categories.find((c) => c.slug === expedition.category);
+  const breadcrumbCategoryLabel = matchedCategory
+    ? locale === 'ja'
+      ? matchedCategory.nameJa
+      : matchedCategory.nameEn
+    : regionMeta
+      ? lt(regionMeta.name)
+      : expedition.navGroup || expedition.region;
   const slides =
     expedition.galleryImages.length > 0 ? expedition.galleryImages : [expedition.heroImage];
 
@@ -345,7 +361,7 @@ export const TrekDetailPage: React.FC = () => {
               {locale === 'ja' ? 'ホーム' : 'Home'}
             </Link>
             <span>›</span>
-            <span>{regionMeta ? lt(regionMeta.name) : expedition.region}</span>
+            <span>{breadcrumbCategoryLabel}</span>
             <span>›</span>
             <span className="font-medium text-[#0F1B2E]">{lt(expedition.title)}</span>
           </nav>
@@ -417,20 +433,24 @@ export const TrekDetailPage: React.FC = () => {
               }}
             >
             <div className="relative h-[260px] w-full overflow-hidden rounded-md bg-[#0E1729] sm:h-[380px] lg:h-[430px]">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={slides[activeSlide]}
-                  src={resolveMediaUrl(slides[activeSlide])}
-                  alt={`${lt(expedition.title)} slide ${activeSlide + 1}`}
-                  onError={handleImageError}
-                  initial={{ opacity: 0.45, scale: 1.02 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0.45 }}
-                  transition={{ duration: 0.32 }}
-                  onClick={() => setLightboxIndex(activeSlide)}
-                  className="h-full w-full cursor-pointer object-cover"
-                />
-              </AnimatePresence>
+              {isCustomPhotoUrl(slides[activeSlide]) ? (
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={slides[activeSlide]}
+                    src={resolveMediaUrl(slides[activeSlide])}
+                    alt={`${lt(expedition.title)} slide ${activeSlide + 1}`}
+                    onError={handleImageError}
+                    initial={{ opacity: 0.45, scale: 1.02 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0.45 }}
+                    transition={{ duration: 0.32 }}
+                    onClick={() => setLightboxIndex(activeSlide)}
+                    className="h-full w-full cursor-pointer object-cover"
+                  />
+                </AnimatePresence>
+              ) : (
+                <PhotoPlaceholderFrame title={lt(expedition.title)} />
+              )}
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0E1729]/75 via-[#0E1729]/20 to-transparent" />
 
@@ -492,12 +512,16 @@ export const TrekDetailPage: React.FC = () => {
                           : 'opacity-65 hover:opacity-100'
                       }`}
                     >
-                      <img
-                        src={resolveMediaUrl(img)}
-                        alt={`${lt(expedition.title)} thumbnail ${idx + 1}`}
-                        onError={handleImageError}
-                        className="h-full w-full object-cover"
-                      />
+                      {isCustomPhotoUrl(img) ? (
+                        <img
+                          src={resolveMediaUrl(img)}
+                          alt={`${lt(expedition.title)} thumbnail ${idx + 1}`}
+                          onError={handleImageError}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <PhotoPlaceholderFrame compact />
+                      )}
                     </button>
                   );
                 })}
@@ -1413,12 +1437,18 @@ export const TrekDetailPage: React.FC = () => {
               <ChevronLeft className="h-5 w-5" />
             </button>
 
-            <img
-              src={slides[lightboxIndex]}
-              alt={`${lt(expedition.title)} ${lightboxIndex + 1}`}
-              onError={handleImageError}
-              className="max-h-[68vh] w-auto rounded-lg object-contain ring-1 ring-white/15"
-            />
+            {isCustomPhotoUrl(slides[lightboxIndex]) ? (
+              <img
+                src={resolveMediaUrl(slides[lightboxIndex])}
+                alt={`${lt(expedition.title)} ${lightboxIndex + 1}`}
+                onError={handleImageError}
+                className="max-h-[68vh] w-auto rounded-lg object-contain ring-1 ring-white/15"
+              />
+            ) : (
+              <div className="h-[52vh] w-[min(86vw,760px)] overflow-hidden rounded-lg ring-1 ring-white/15">
+                <PhotoPlaceholderFrame title={lt(expedition.title)} />
+              </div>
+            )}
 
             <button
               type="button"
@@ -1442,12 +1472,16 @@ export const TrekDetailPage: React.FC = () => {
                     : 'opacity-45 ring-white/20 hover:opacity-85'
                 }`}
               >
-                <img
-                  src={thumb}
-                  alt={`${lt(expedition.title)} thumb ${idx + 1}`}
-                  onError={handleImageError}
-                  className="h-full w-full object-cover"
-                />
+                {isCustomPhotoUrl(thumb) ? (
+                  <img
+                    src={resolveMediaUrl(thumb)}
+                    alt={`${lt(expedition.title)} thumb ${idx + 1}`}
+                    onError={handleImageError}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <PhotoPlaceholderFrame compact />
+                )}
               </button>
             ))}
           </div>
