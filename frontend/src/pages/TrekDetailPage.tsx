@@ -434,27 +434,36 @@ export const TrekDetailPage: React.FC = () => {
                 setActiveSlide(0);
               }}
             >
-            <div className="relative h-[260px] w-full overflow-hidden rounded-md bg-[#0E1729] sm:h-[380px] lg:h-[430px]">
+            <div className="relative h-[280px] w-full overflow-hidden rounded-md bg-[#0E1729] sm:h-[400px] lg:h-[460px]">
               {isCustomPhotoUrl(slides[activeSlide]) ? (
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={slides[activeSlide]}
+                <>
+                  {/* Ambient Blurred Backdrop matching the photo's own palette */}
+                  <img
                     src={resolveMediaUrl(slides[activeSlide])}
-                    alt={`${lt(expedition.title)} slide ${activeSlide + 1}`}
-                    onError={handleImageError}
-                    initial={{ opacity: 0.45, scale: 1.02 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0.45 }}
-                    transition={{ duration: 0.32 }}
-                    onClick={() => setLightboxIndex(activeSlide)}
-                    className="h-full w-full cursor-pointer object-cover"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-2xl brightness-75"
                   />
-                </AnimatePresence>
+                  <AnimatePresence mode="wait">
+                    <motion.img
+                      key={slides[activeSlide]}
+                      src={resolveMediaUrl(slides[activeSlide])}
+                      alt={`${lt(expedition.title)} slide ${activeSlide + 1}`}
+                      onError={handleImageError}
+                      initial={{ opacity: 0.45, scale: 0.99 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0.45 }}
+                      transition={{ duration: 0.32 }}
+                      onClick={() => setLightboxIndex(activeSlide)}
+                      className="relative z-10 h-full w-full cursor-pointer object-contain drop-shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+                    />
+                  </AnimatePresence>
+                </>
               ) : (
                 <PhotoPlaceholderFrame title={lt(expedition.title)} />
               )}
 
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0E1729]/75 via-[#0E1729]/20 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-[#0E1729]/75 via-[#0E1729]/20 to-transparent" />
 
               {/* Slide Prev / Next Controls */}
               {slides.length > 1 && (
@@ -465,7 +474,7 @@ export const TrekDetailPage: React.FC = () => {
                     onClick={() =>
                       setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length)
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-[#0E1729]/70 p-2 text-white backdrop-blur-md transition-colors hover:bg-[#D9381E]"
+                    className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/20 bg-[#0E1729]/70 p-2 text-white backdrop-blur-md transition-colors hover:bg-[#D9381E]"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -473,7 +482,7 @@ export const TrekDetailPage: React.FC = () => {
                     type="button"
                     aria-label="Next slide"
                     onClick={() => setActiveSlide((prev) => (prev + 1) % slides.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-[#0E1729]/70 p-2 text-white backdrop-blur-md transition-colors hover:bg-[#D9381E]"
+                    className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/20 bg-[#0E1729]/70 p-2 text-white backdrop-blur-md transition-colors hover:bg-[#D9381E]"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -481,7 +490,7 @@ export const TrekDetailPage: React.FC = () => {
               )}
 
               {/* Bottom Slide Status & Fullscreen Trigger */}
-              <div className="absolute inset-x-4 bottom-3 flex items-center justify-between">
+              <div className="absolute inset-x-4 bottom-3 z-20 flex items-center justify-between">
                 <span className="rounded-md bg-[#0E1729]/80 px-2.5 py-1 text-[13px] font-medium text-white backdrop-blur-md tabular-nums">
                   {String(activeSlide + 1).padStart(2, '0')} /{' '}
                   {String(slides.length).padStart(2, '0')}

@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
+  Camera,
   Compass,
   MessageCircle,
   ShieldCheck,
   Star,
 } from 'lucide-react';
+import { useCurator } from '../context/CuratorContext';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
@@ -43,10 +45,14 @@ function shortPeakLabel(exp: Expedition, locale: 'ja' | 'en'): string {
   return `${cleaned.slice(0, 20).trim()}…`;
 }
 
+const DEFAULT_HERO_BG =
+  'https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?auto=format&fit=crop&w=2200&q=90';
+
 export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = ({
   sectionData,
 }) => {
   const { locale, lt, formatPrice, t } = useLocale();
+  const { isAuthenticated, photoEditMode, openSlotEditor } = useCurator();
   const cmsStr = (key: string, fallback: string) =>
     typeof sectionData?.[key] === 'string' && (sectionData[key] as string).trim()
       ? (sectionData[key] as string)
@@ -107,14 +113,46 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
   const activeTrek =
     expeditions.find((e) => e.slug === selectedSlug) ?? expeditions[0];
 
+  const customSectionHero =
+    typeof sectionData?.imageUrl === 'string' && sectionData.imageUrl.trim()
+      ? sectionData.imageUrl.trim()
+      : '';
+  const [heroOverrideUrl, setHeroOverrideUrl] = useState<string>('');
+
   const backdropUrl =
-    activeTrek && isCustomPhotoUrl(activeTrek.heroImage) ? activeTrek.heroImage : '';
+    heroOverrideUrl ||
+    customSectionHero ||
+    (activeTrek && isCustomPhotoUrl(activeTrek.heroImage) ? activeTrek.heroImage : '') ||
+    DEFAULT_HERO_BG;
 
   return (
     <section
       ref={heroRef}
-      className="relative flex min-h-[calc(100svh-104px)] flex-col justify-between overflow-hidden bg-[#0A1222] pt-6 pb-6 sm:pt-8 sm:pb-8"
+      className="relative flex min-h-[calc(100svh-73px)] flex-col justify-between overflow-hidden bg-[#0A1222] pt-6 pb-6 sm:pt-8 sm:pb-8"
     >
+      {isAuthenticated && photoEditMode && (
+        <button
+          type="button"
+          onClick={() =>
+            openSlotEditor({
+              label: 'Hero Background Panorama',
+              targetType: 'site_section',
+              targetId: 'hero',
+              fieldKey: 'imageUrl',
+              slotKind: 'hero',
+              currentUrl: backdropUrl,
+              onUpdated: (res) => {
+                const next = (res.data as Record<string, unknown> | undefined)?.imageUrl;
+                if (typeof next === 'string') setHeroOverrideUrl(next);
+              },
+            })
+          }
+          className="absolute right-4 top-4 z-40 inline-flex items-center gap-1.5 rounded-lg border border-[#C69214]/70 bg-[#0A1120]/95 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:bg-[#D9381E]"
+        >
+          <Camera className="h-3.5 w-3.5 text-[#E6B85C]" />
+          <span>Change Hero BG Photo</span>
+        </button>
+      )}
       {/* Luminous Golden-Hour Himalayan Snow-Peak Backdrop (or calm Urushi gradient if no custom photo) */}
       <motion.div style={{ y: bgY }} className="pointer-events-none absolute inset-0">
         {backdropUrl ? (
