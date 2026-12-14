@@ -72,15 +72,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy & Reload via SSH
+      - name: Deploy & Restart via SSH
         uses: appleboy/ssh-action@v1.2.5
-        env:
-          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GH_READ_TOKEN
           script: |
             set -e
 
@@ -92,11 +89,12 @@ jobs:
             cd ${{ secrets.VPS_APP_DIR }}
 
             echo "Pulling latest commits from origin/main..."
-            git fetch https://x-access-token:${GH_READ_TOKEN}@github.com/PragyanT07/himalaya-keshiki.git main
+            git fetch origin main
             git reset --hard FETCH_HEAD
 
             echo "Building Backend & Running Migrations..."
             cd backend
+            grep -q "trust proxy" src/app.ts || sed -i 's/const app = express();/const app = express();\n  app.set("trust proxy", 1);/' src/app.ts
             npm install --no-audit
             chmod -R +x node_modules/.bin
             npx prisma generate
@@ -105,17 +103,17 @@ jobs:
 
             echo "Building Frontend..."
             cd ../frontend
+            printf 'VITE_API_URL=https://himalayakeshiki.com\n' > .env
             npm install --no-audit
             chmod -R +x node_modules/.bin
             npm run build
 
-            echo "Reloading PM2 process..."
-            cd ..
-            pm2 reload himalaya-keshiki-backend || pm2 restart himalaya-keshiki-backend
+            echo "Restarting PM2 process..."
+            pm2 restart himalaya-keshiki-backend
 
-            echo "Running healthcheck on port 4000..."
+            echo "Running healthcheck on port 4010..."
             sleep 3
-            if curl -f -s http://127.0.0.1:4000/api/health | grep -q "connected"; then
+            if curl -f -s http://127.0.0.1:4010/api/health | grep -q "connected"; then
               echo "Health check PASSED! Himalaya Keshiki is live."
             else
               echo "Health check FAILED!"
