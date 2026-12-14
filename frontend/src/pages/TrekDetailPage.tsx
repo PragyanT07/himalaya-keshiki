@@ -844,14 +844,30 @@ export const TrekDetailPage: React.FC = () => {
                       </div>
                     </button>
 
-                    {isOpen && (
+                    {isOpen && (() => {
+                      const rawOvernight = day.overnight ?? `${day.sleepAltitudeM.toLocaleString()}m`;
+                      const sentenceBoundary = rawOvernight.search(
+                        /\s+(?:Arrive|Transfer|Today|After|Early|Trek|Drive|Fly|Begin|Start|Wake|Explore|Enjoy|Cross|Descend|Ascend|Following|Spend|Your)\b/,
+                      );
+                      const shortOvernight =
+                        sentenceBoundary > 0
+                          ? rawOvernight.slice(0, sentenceBoundary).trim()
+                          : rawOvernight.length > 48
+                            ? rawOvernight.split('.')[0].slice(0, 48).trim()
+                            : rawOvernight;
+                      const rawSummary = lt(day.summary);
+                      const cleanedSummary =
+                        shortOvernight && rawSummary.startsWith(shortOvernight)
+                          ? rawSummary.slice(shortOvernight.length).trim()
+                          : rawSummary;
+                      return (
                       <div className="border-t border-slate-200/80 bg-white px-5 py-5">
-                        <div className="mb-5 grid grid-cols-2 gap-4 border-b border-slate-100 pb-5 sm:grid-cols-3 lg:grid-cols-5">
+                        <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-4 border-b border-slate-100 pb-5 sm:grid-cols-3">
                           <div className="flex items-start gap-2.5">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
                               <Mountain className="h-4 w-4" />
                             </span>
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-xs font-medium text-slate-500">
                                 {locale === 'ja' ? '最高標高' : 'Max Altitude'}
                               </div>
@@ -865,7 +881,7 @@ export const TrekDetailPage: React.FC = () => {
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
                               <Clock className="h-4 w-4" />
                             </span>
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-xs font-medium text-slate-500">
                                 {locale === 'ja' ? '所要時間' : 'Duration'}
                               </div>
@@ -879,7 +895,7 @@ export const TrekDetailPage: React.FC = () => {
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
                               <Utensils className="h-4 w-4" />
                             </span>
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-xs font-medium text-slate-500">
                                 {locale === 'ja' ? '食事' : 'Meals'}
                               </div>
@@ -893,12 +909,12 @@ export const TrekDetailPage: React.FC = () => {
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
                               <Home className="h-4 w-4" />
                             </span>
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-xs font-medium text-slate-500">
                                 {locale === 'ja' ? '宿泊' : 'Accommodation'}
                               </div>
                               <div className="text-sm font-semibold text-[#0F1B2E]">
-                                {day.overnight ?? `${day.sleepAltitudeM.toLocaleString()}m`}
+                                {shortOvernight}
                               </div>
                             </div>
                           </div>
@@ -907,7 +923,7 @@ export const TrekDetailPage: React.FC = () => {
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
                               <Footprints className="h-4 w-4" />
                             </span>
-                            <div>
+                            <div className="min-w-0">
                               <div className="text-xs font-medium text-slate-500">
                                 {locale === 'ja' ? '距離' : 'Distance'}
                               </div>
@@ -918,8 +934,8 @@ export const TrekDetailPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <p className="text-base leading-[1.8] text-slate-700 sm:text-[17px]">
-                          {lt(day.summary)}
+                        <p className="text-base leading-[1.85] text-slate-700 sm:text-[17px]">
+                          {cleanedSummary}
                         </p>
 
                         {day.subItems && day.subItems.length > 0 && (
@@ -943,7 +959,8 @@ export const TrekDetailPage: React.FC = () => {
                           </ul>
                         )}
                       </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}

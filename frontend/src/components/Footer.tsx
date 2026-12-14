@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { MapPin, MessageCircle, Send } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, fetchSiteContent, subscribeNewsletter } from '../services/api';
@@ -63,12 +64,12 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="relative bg-[#F8FAFC] text-white">
-      {/* Original Japanese-Himalayan Alpine & Heritage Skyline */}
+      {/* Animated Japanese-Himalayan Alpine & Heritage Skyline */}
       <div className="pointer-events-none relative w-full overflow-hidden leading-none">
         <svg
-          viewBox="0 0 1440 170"
+          viewBox="0 0 1440 190"
           preserveAspectRatio="none"
-          className="block h-28 w-full sm:h-40"
+          className="block h-32 w-full sm:h-44"
           aria-hidden="true"
         >
           <defs>
@@ -78,35 +79,99 @@ export const Footer: React.FC = () => {
             </linearGradient>
             <linearGradient id="footerRidgeBack" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#94A9C4" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#1A2942" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#1A2942" stopOpacity="0.7" />
+            </linearGradient>
+            <linearGradient id="footerMistGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#E6B85C" stopOpacity="0" />
+              <stop offset="50%" stopColor="#E6B85C" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#E6B85C" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {/* Soft Alpine Sky Halo & Hanko Sun Disc */}
-          <ellipse cx="720" cy="175" rx="520" ry="150" fill="url(#footerSkyDome)" />
-          <circle cx="965" cy="58" r="22" fill="#D9381E" fillOpacity="0.18" />
-          <circle cx="965" cy="58" r="14" fill="#D9381E" fillOpacity="0.35" />
+          {/* Soft Alpine Sky Halo */}
+          <ellipse cx="720" cy="195" rx="540" ry="160" fill="url(#footerSkyDome)" />
+
+          {/* Breathing Hanko Sun Disc behind Torii & Peaks */}
+          <motion.circle
+            cx="952"
+            cy="68"
+            r="34"
+            fill="#D9381E"
+            animate={{ scale: [1, 1.12, 1], opacity: [0.14, 0.26, 0.14] }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '952px 68px' }}
+          />
+          <motion.circle
+            cx="952"
+            cy="68"
+            r="17"
+            fill="#D9381E"
+            animate={{ scale: [1, 1.05, 1], opacity: [0.32, 0.48, 0.32] }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '952px 68px' }}
+          />
 
           {/* Distant Himalayan Snow Massif */}
           <path
-            d="M0 165 L95 108 L185 136 L305 74 L420 124 L540 62 L645 118 L720 82 L820 128 L930 68 L1045 122 L1170 72 L1295 126 L1385 96 L1440 128 L1440 170 L0 170 Z"
+            d="M0 185 L95 124 L185 152 L305 88 L420 140 L540 74 L645 132 L720 96 L820 144 L930 82 L1045 138 L1170 86 L1295 142 L1385 112 L1440 144 L1440 190 L0 190 Z"
             fill="url(#footerRidgeBack)"
           />
 
-          {/* Foreground Kathmandu Stupa, Pagoda, Torii & Valley Silhouette */}
+          {/* Drifting Ukiyo-e Valley Mist Ribbon */}
+          <motion.path
+            d="M-80 144 Q180 132 420 144 T920 140 T1480 144"
+            fill="none"
+            stroke="url(#footerMistGrad)"
+            strokeWidth="12"
+            strokeLinecap="round"
+            animate={{ x: [0, 36, 0] }}
+            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          />
+
+          {/* Floating Sakura Petals & Alpine Snowflakes */}
+          {[
+            { cx: 240, cy: 52, r: 2.2, color: '#F9A8D4', dur: 7 },
+            { cx: 460, cy: 38, r: 1.8, color: '#E2E8F0', dur: 9 },
+            { cx: 690, cy: 46, r: 2.3, color: '#FBCFE8', dur: 8 },
+            { cx: 880, cy: 34, r: 1.9, color: '#FDE68A', dur: 10 },
+            { cx: 1120, cy: 48, r: 2.2, color: '#F9A8D4', dur: 7.5 },
+            { cx: 1310, cy: 40, r: 1.8, color: '#E2E8F0', dur: 8.5 },
+          ].map((p, idx) => (
+            <motion.circle
+              key={idx}
+              cx={p.cx}
+              cy={p.cy}
+              r={p.r}
+              fill={p.color}
+              animate={{
+                y: [0, 38, 0],
+                x: [0, idx % 2 === 0 ? 14 : -14, 0],
+                opacity: [0.15, 0.75, 0.15],
+              }}
+              transition={{
+                duration: p.dur,
+                repeat: Infinity,
+                ease: 'easeInOut',
+                delay: idx * 0.7,
+              }}
+            />
+          ))}
+
+          {/* Foreground Kathmandu Stupa, Pagoda, Japanese Torii & Valley Silhouette */}
           <path
-            d="M0 170 L0 148 L70 148 L95 122 L120 148 L175 148 L175 130 L165 130 L185 112 L205 130 L195 130 L195 148 L255 148 L268 92 L276 92 L288 148 L340 148 L340 128 L330 128 L352 110 L374 128 L364 128 L364 148 L430 148 L430 132 L422 132 L442 118 L462 132 L454 132 L454 148 L545 148 Q575 118 625 118 L632 95 L636 86 L640 95 L647 118 Q697 118 727 148 L810 148 L810 116 L794 116 L816 102 L800 102 L822 88 L844 102 L828 102 L850 116 L834 116 L834 148 L920 148 L920 112 L912 112 L912 106 L978 106 L978 112 L970 112 L970 148 L958 148 L958 118 L932 118 L932 148 L1040 148 L1040 126 L1026 126 L1052 108 L1036 108 L1062 90 L1088 108 L1072 108 L1098 126 L1084 126 L1084 148 L1165 148 L1165 110 L1148 110 L1176 94 L1156 94 L1184 78 L1166 78 L1194 62 L1222 78 L1204 78 L1232 94 L1212 94 L1240 110 L1223 110 L1223 148 L1315 148 L1315 130 L1348 118 L1382 130 L1382 148 L1440 148 L1440 170 Z"
+            d="M0 190 L0 166 L70 166 L95 140 L120 166 L175 166 L175 148 L165 148 L185 130 L205 148 L195 148 L195 166 L255 166 L268 110 L276 110 L288 166 L340 166 L340 146 L330 146 L352 128 L374 146 L364 146 L364 166 L430 166 L430 150 L422 150 L442 136 L462 150 L454 150 L454 166 L545 166 Q575 136 625 136 L632 113 L636 104 L640 113 L647 136 Q697 136 727 166 L810 166 L810 134 L794 134 L816 120 L800 120 L822 106 L844 120 L828 120 L850 134 L834 134 L834 166 L920 166 L920 130 L912 130 L912 124 L978 124 L978 130 L970 130 L970 166 L958 166 L958 136 L932 136 L932 166 L1040 166 L1040 144 L1026 144 L1052 126 L1036 126 L1062 108 L1088 126 L1072 126 L1098 144 L1084 144 L1084 166 L1165 166 L1165 128 L1148 128 L1176 112 L1156 112 L1184 96 L1166 96 L1194 80 L1222 96 L1204 96 L1232 112 L1212 112 L1240 128 L1223 128 L1223 166 L1315 166 L1315 148 L1348 136 L1382 148 L1382 166 L1440 166 L1440 190 Z"
             fill="#0C1628"
           />
 
-          {/* Subtle Prayer Flag Lines from Stupa Spire */}
-          <path
-            d="M636 88 Q565 115 485 145 M636 88 Q710 115 790 145"
+          {/* Swaying Tibetan Prayer Flag Lines from Stupa Spire */}
+          <motion.path
+            d="M636 106 Q565 132 485 162 M636 106 Q710 132 790 162"
             fill="none"
             stroke="#C69214"
-            strokeOpacity="0.45"
-            strokeWidth="1"
-            strokeDasharray="3 3"
+            strokeWidth="1.2"
+            strokeDasharray="4 3"
+            animate={{ strokeOpacity: [0.35, 0.72, 0.35], y: [0, 1.5, 0] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
           />
         </svg>
       </div>
@@ -117,8 +182,19 @@ export const Footer: React.FC = () => {
           {/* Top Location Tag & Newsletter Strip */}
           <div className="mb-12 flex flex-col justify-between gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-center">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E6B85C]">
-                {locale === 'ja' ? 'カトマンズ · ネパール' : 'KATHMANDU · NEPAL · 27°42′N 85°18′E'}
+              <div className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#E6B85C]">
+                <motion.span
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#E6B85C]/60 text-[10px]"
+                >
+                  ☸
+                </motion.span>
+                <span>
+                  {locale === 'ja'
+                    ? 'カトマンズ · ネパール ⇄ 日本の山岳美'
+                    : 'KATHMANDU · NEPAL × JAPANESE ALPINISM'}
+                </span>
               </div>
               <p className="mt-1.5 font-serif text-2xl font-medium text-white">
                 {locale === 'ja'

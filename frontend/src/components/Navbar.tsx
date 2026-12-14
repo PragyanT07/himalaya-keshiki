@@ -93,13 +93,18 @@ export const Navbar: React.FC = () => {
           subtitle: regions.find((r) => r.id === g.id)?.altitudeRange ?? '',
         }));
 
+  const activityCategories = useMemo(
+    () => categories.filter((c) => c.groupType === 'activity-category'),
+    [categories],
+  );
+
   const activityExpeditions = useMemo(
-    () => expeditions.filter((e) => e.navGroup === 'Activities'),
+    () => expeditions.filter((e) => e.navGroup === 'Activities' && !isTourExpedition(e)),
     [expeditions],
   );
 
   const tourExpeditions = useMemo(
-    () => expeditions.filter((e) => e.navGroup === 'Tour' || (e.navGroup !== 'Activities' && isTourExpedition(e))),
+    () => expeditions.filter((e) => e.navGroup === 'Tour' || isTourExpedition(e)),
     [expeditions],
   );
 
@@ -242,42 +247,49 @@ export const Navbar: React.FC = () => {
     <>
       <div ref={navRef} className="sticky top-0 z-[60]">
         {/* Main Header */}
-        <header className="border-b border-white/10 bg-[#080B12]/85 backdrop-blur-xl">
+        <header className="border-b border-slate-300/75 bg-[#F4F5F7]/95 text-[#0F1B2E] shadow-sm backdrop-blur-xl">
           <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
             {/* Brand Hanko Seal + Editorial Wordmark */}
             <Link to="/" className="group flex items-center gap-3.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#D9381E] font-mincho text-lg font-semibold text-[#F8FAFC] shadow-sm transition-transform duration-300 group-hover:scale-105">
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#D9381E] font-mincho text-lg font-semibold text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
                 山
               </div>
               <div className="leading-none">
-                <div className="font-serif text-xl font-medium tracking-[0.06em] text-[#F8FAFC]">
+                <div className="font-serif text-xl font-semibold tracking-[0.06em] text-[#0F1B2E]">
                   Himalaya Keshiki
                 </div>
-                <div className="mt-1 font-mincho text-[13px] tracking-[0.22em] text-[#C69214]">
+                <div className="mt-1 font-mincho text-[13px] font-medium tracking-[0.22em] text-[#9A6B16]">
                   ヒマラヤ景色
                 </div>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden items-center gap-2 lg:flex xl:gap-4">
+            <nav className="hidden items-center gap-1 lg:flex xl:gap-2.5">
               <button
                 type="button"
                 onClick={() => setOpenMenu(openMenu === 'trekking' ? null : 'trekking')}
                 aria-expanded={openMenu === 'trekking'}
-                className={`flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-[13px] font-medium transition-all duration-200 ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-2 text-[13px] font-semibold transition-all duration-200 ${
                   openMenu === 'trekking'
-                    ? 'border-[#C69214]/60 bg-[#131C31] text-[#C69214]'
-                    : 'border-white/16 bg-white/5 text-slate-100 hover:border-[#C69214]/50 hover:bg-white/10'
+                    ? 'border-[#D9381E]/50 bg-[#FDF2F0] text-[#D9381E] shadow-sm'
+                    : 'border-slate-300/90 bg-white/80 text-[#0F1B2E] hover:border-[#D9381E]/40 hover:bg-white'
                 }`}
               >
                 <span>{t('navTrekking')}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                    openMenu === 'trekking' ? 'rotate-180 text-[#C69214]' : ''
+                    openMenu === 'trekking' ? 'rotate-180 text-[#D9381E]' : 'text-slate-500'
                   }`}
                 />
               </button>
+
+              <Link
+                to="/treks"
+                className="whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-[#D9381E]"
+              >
+                {locale === 'ja' ? '全ルート' : 'All Treks'}
+              </Link>
 
               {/* Tour Dropdown */}
               <div className="relative">
@@ -285,12 +297,16 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'tour' ? null : 'tour')}
                   aria-expanded={openMenu === 'tour'}
-                  className="flex items-center gap-1 rounded-md px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/5 hover:text-[#C69214]"
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    openMenu === 'tour'
+                      ? 'bg-slate-200/80 text-[#D9381E]'
+                      : 'text-slate-700 hover:bg-slate-200/70 hover:text-[#D9381E]'
+                  }`}
                 >
                   <span>{t('navTour')}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      openMenu === 'tour' ? 'rotate-180 text-[#C69214]' : ''
+                      openMenu === 'tour' ? 'rotate-180 text-[#D9381E]' : 'text-slate-500'
                     }`}
                   />
                 </button>
@@ -365,12 +381,16 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'activities' ? null : 'activities')}
                   aria-expanded={openMenu === 'activities'}
-                  className="flex items-center gap-1 rounded-md px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/5 hover:text-[#C69214]"
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    openMenu === 'activities'
+                      ? 'bg-slate-200/80 text-[#D9381E]'
+                      : 'text-slate-700 hover:bg-slate-200/70 hover:text-[#D9381E]'
+                  }`}
                 >
                   <span>{t('navActivities')}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      openMenu === 'activities' ? 'rotate-180 text-[#C69214]' : ''
+                      openMenu === 'activities' ? 'rotate-180 text-[#D9381E]' : 'text-slate-500'
                     }`}
                   />
                 </button>
@@ -383,24 +403,63 @@ export const Navbar: React.FC = () => {
                       transition={{ duration: 0.18 }}
                       className="absolute left-0 top-full mt-3 w-80 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] p-2 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
-                      {activitiesItems.map((item, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            setOpenMenu(null);
-                            item.action();
-                          }}
-                          className="block w-full rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
-                        >
-                          <div className="text-[13px] font-semibold text-[#0F1B2E]">
-                            {lt(item.title)}
+                      {activityCategories.length > 0 ? (
+                        <div className="space-y-1">
+                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
+                            {locale === 'ja' ? 'アクティビティカテゴリー' : 'Activity Categories'}
                           </div>
-                          <div className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                            {lt(item.desc)}
-                          </div>
-                        </button>
-                      ))}
+                          {activityCategories.map((cat) => {
+                            const matched = expeditions.filter(
+                              (e) => e.category === cat.slug || e.region === cat.slug,
+                            );
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenu(null);
+                                  if (matched[0]) navigate(`/trek/${matched[0].slug}`);
+                                  else navigate('/treks');
+                                }}
+                                className="flex w-full items-start justify-between rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
+                              >
+                                <div className="min-w-0 pr-2">
+                                  <div className="text-[13px] font-semibold text-[#0F1B2E]">
+                                    {locale === 'ja' ? cat.nameJa : cat.nameEn}
+                                  </div>
+                                  {(cat.descriptionEn || cat.subtitleEn) && (
+                                    <div className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                                      {cat.descriptionEn || cat.subtitleEn}
+                                    </div>
+                                  )}
+                                </div>
+                                <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                                  {matched.length}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        activitiesItems.map((item, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setOpenMenu(null);
+                              item.action();
+                            }}
+                            className="block w-full rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
+                          >
+                            <div className="text-[13px] font-semibold text-[#0F1B2E]">
+                              {lt(item.title)}
+                            </div>
+                            <div className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                              {lt(item.desc)}
+                            </div>
+                          </button>
+                        ))
+                      )}
                       {activityExpeditions.length > 0 && (
                         <div className="mt-2 border-t border-slate-200/80 pt-2">
                           <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
@@ -430,12 +489,16 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'company' ? null : 'company')}
                   aria-expanded={openMenu === 'company'}
-                  className="flex items-center gap-1 rounded-md px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/5 hover:text-[#C69214]"
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    openMenu === 'company'
+                      ? 'bg-slate-200/80 text-[#D9381E]'
+                      : 'text-slate-700 hover:bg-slate-200/70 hover:text-[#D9381E]'
+                  }`}
                 >
                   <span>{t('navCompany')}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      openMenu === 'company' ? 'rotate-180 text-[#C69214]' : ''
+                      openMenu === 'company' ? 'rotate-180 text-[#D9381E]' : 'text-slate-500'
                     }`}
                   />
                 </button>
@@ -468,7 +531,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to="/blog"
-                className="rounded-md px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/5 hover:text-[#C69214]"
+                className="whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-[#D9381E]"
               >
                 {t('navJournal')}
               </Link>
@@ -476,7 +539,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleAnchorJump('faqs')}
-                className="rounded-md px-3 py-2 text-[13px] font-medium text-slate-200 transition-colors hover:bg-white/5 hover:text-[#C69214]"
+                className="whitespace-nowrap rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-200/70 hover:text-[#D9381E]"
               >
                 {t('navFaqs')}
               </button>
@@ -492,8 +555,8 @@ export const Navbar: React.FC = () => {
                 aria-label={locale === 'ja' ? '遠征を検索' : 'Search expeditions'}
                 className={`flex items-center gap-1.5 rounded-md border px-2.5 py-2 text-[13px] font-medium transition-colors ${
                   searchOpen
-                    ? 'border-[#C69214]/50 bg-white/10 text-[#E6B85C]'
-                    : 'border-white/15 bg-white/[0.04] text-slate-200 hover:border-[#C69214]/40 hover:bg-white/10 hover:text-white'
+                    ? 'border-[#D9381E]/50 bg-[#FDF2F0] text-[#D9381E]'
+                    : 'border-slate-300/90 bg-white/80 text-[#0F1B2E] hover:border-[#D9381E]/40 hover:bg-white'
                 }`}
               >
                 <Search className="h-3.5 w-3.5" />
@@ -504,7 +567,7 @@ export const Navbar: React.FC = () => {
 
               <Link
                 to={ebcExpedition ? `/trek/${ebcExpedition.slug}` : '/#expeditions'}
-                className="shrink-0 whitespace-nowrap rounded-md bg-[#D9381E] px-3 py-2 text-[13px] font-medium text-[#F8FAFC] shadow-[0_6px_20px_rgba(217,56,30,0.3)] transition-all duration-200 hover:bg-[#B91C1C] xl:px-4"
+                className="shrink-0 whitespace-nowrap rounded-md bg-[#D9381E] px-3 py-2 text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(217,56,30,0.28)] transition-all duration-200 hover:bg-[#B91C1C] xl:px-4"
               >
                 {t('navQuickEbc')}
               </Link>
@@ -515,7 +578,7 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 items-center justify-center rounded-md border border-white/16 bg-white/5 text-[#F8FAFC] lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white/80 text-[#0F1B2E] lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -934,15 +997,15 @@ export const Navbar: React.FC = () => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              className="ml-auto flex h-full w-full max-w-sm flex-col justify-between overflow-y-auto border-l border-white/12 bg-[#080B12] p-6"
+              className="ml-auto flex h-full w-full max-w-sm flex-col justify-between overflow-y-auto border-l border-slate-300/80 bg-[#F3F4F6] p-6 text-[#0F1B2E]"
             >
               <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D9381E] font-mincho text-sm font-semibold text-[#F8FAFC]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D9381E] font-mincho text-sm font-semibold text-white">
                       山
                     </span>
-                    <span className="font-serif text-lg font-medium text-[#F8FAFC]">
+                    <span className="font-serif text-lg font-semibold text-[#0F1B2E]">
                       Himalaya Keshiki
                     </span>
                   </div>
@@ -950,7 +1013,7 @@ export const Navbar: React.FC = () => {
                     type="button"
                     onClick={() => setMobileOpen(false)}
                     aria-label="Close navigation menu"
-                    className="rounded-xl border border-white/15 p-2 text-[#F8FAFC]"
+                    className="rounded-xl border border-slate-300 bg-[#FAFBFD] p-2 text-[#0F1B2E] hover:bg-white"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -961,14 +1024,14 @@ export const Navbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={toggleLocale}
-                    className="rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-[#F8FAFC]"
+                    className="rounded-xl border border-slate-300/80 bg-[#FAFBFD] py-2 text-xs font-semibold text-[#0F1B2E] hover:bg-white"
                   >
                     {locale === 'ja' ? '日本語 (Active)' : 'Switch to 日本語'}
                   </button>
                   <button
                     type="button"
                     onClick={toggleCurrency}
-                    className="rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-medium text-[#C69214]"
+                    className="rounded-xl border border-slate-300/80 bg-[#FAFBFD] py-2 text-xs font-semibold text-[#9A6B16] hover:bg-white"
                   >
                     {currency === 'JPY' ? '¥ JPY' : '$ USD'}
                   </button>
@@ -976,8 +1039,8 @@ export const Navbar: React.FC = () => {
 
                 {/* Mobile Search */}
                 <div className="mt-4">
-                  <div className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2">
-                    <Search className="h-4 w-4 shrink-0 text-[#E6B85C]" />
+                  <div className="flex items-center gap-2 rounded-lg border border-slate-300/80 bg-[#FAFBFD] px-3 py-2">
+                    <Search className="h-4 w-4 shrink-0 text-[#D9381E]" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -986,23 +1049,23 @@ export const Navbar: React.FC = () => {
                         locale === 'ja' ? '遠征ルートを検索...' : 'Search expeditions...'
                       }
                       aria-label="Search expeditions"
-                      className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none"
+                      className="w-full bg-transparent text-xs text-[#0F1B2E] placeholder:text-slate-400 focus:outline-none"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Clear search"
-                        className="text-slate-400 hover:text-white"
+                        className="text-slate-400 hover:text-[#0F1B2E]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
                   {searchQuery.trim().length > 0 && (
-                    <div className="keshiki-scrollbar mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-white/10 bg-[#0D1626] p-2">
+                    <div className="keshiki-scrollbar mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-[#FAFBFD] p-2">
                       {searchResults.length === 0 ? (
-                        <div className="px-2 py-2 text-xs text-slate-400">
+                        <div className="px-2 py-2 text-xs text-slate-500">
                           {locale === 'ja'
                             ? '見つかりませんでした。'
                             : 'No matching routes.'}
@@ -1016,10 +1079,10 @@ export const Navbar: React.FC = () => {
                               setSearchQuery('');
                               setMobileOpen(false);
                             }}
-                            className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs text-slate-100 hover:bg-white/10"
+                            className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium text-[#0F1B2E] hover:bg-slate-200/60"
                           >
                             <span className="truncate pr-2">{lt(exp.title)}</span>
-                            <span className="shrink-0 text-[#E6B85C] tabular-nums">
+                            <span className="shrink-0 font-semibold text-[#9A6B16] tabular-nums">
                               {exp.maxAltitudeM.toLocaleString()}m
                             </span>
                           </Link>
@@ -1029,9 +1092,19 @@ export const Navbar: React.FC = () => {
                   )}
                 </div>
 
+                {/* All Treks Quick Link */}
+                <Link
+                  to="/treks"
+                  onClick={() => setMobileOpen(false)}
+                  className="mt-4 flex items-center justify-between rounded-lg bg-[#D9381E] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm"
+                >
+                  <span>{locale === 'ja' ? 'すべてのトレッキングを見る' : 'Browse All Treks'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+
                 {/* Accordion Region Menus */}
-                <div className="mt-6 space-y-2">
-                  <div className="text-xs font-medium tracking-wider text-[#C69214]">
+                <div className="mt-5 space-y-2">
+                  <div className="text-xs font-semibold tracking-wider text-[#D9381E]">
                     {t('navTrekking')}
                   </div>
                   {trekkingMassifs.map((grp) => {
@@ -1041,7 +1114,7 @@ export const Navbar: React.FC = () => {
                     return (
                       <div
                         key={grp.id}
-                        className="overflow-hidden rounded-xl border border-white/12 bg-white/5"
+                        className="overflow-hidden rounded-xl border border-slate-200/90 bg-[#FAFBFD]"
                       >
                         <button
                           type="button"
@@ -1049,29 +1122,30 @@ export const Navbar: React.FC = () => {
                           className="flex w-full items-center justify-between px-3.5 py-3 text-left"
                         >
                           <div>
-                            <div className="text-sm font-medium text-[#F8FAFC]">
+                            <div className="text-sm font-semibold text-[#0F1B2E]">
                               {locale === 'ja' ? grp.labelJa : grp.labelEn}
                             </div>
-                            <div className="text-[13px] text-[#C69214]">
+                            <div className="text-[13px] font-medium text-[#9A6B16]">
                               {grp.subtitle || meta?.altitudeRange || ''}
                             </div>
                           </div>
                           <ChevronDown
-                            className={`h-4 w-4 text-[#C69214] transition-transform ${
+                            className={`h-4 w-4 text-[#D9381E] transition-transform ${
                               isOpen ? 'rotate-180' : ''
                             }`}
                           />
                         </button>
                         {isOpen && (
-                          <div className="space-y-1 border-t border-white/10 px-3 py-2">
+                          <div className="space-y-1 border-t border-slate-200/80 px-3 py-2">
                             {treks.map((trek) => (
                               <Link
                                 key={trek.id}
                                 to={`/trek/${trek.slug}`}
-                                className="flex items-center justify-between py-2 text-xs text-slate-200 hover:text-[#C69214]"
+                                onClick={() => setMobileOpen(false)}
+                                className="flex items-center justify-between py-2 text-xs font-medium text-slate-700 hover:text-[#D9381E]"
                               >
                                 <span className="pr-2">{lt(trek.title)}</span>
-                                <span className="shrink-0 text-[13px] text-[#C69214]">
+                                <span className="shrink-0 text-[13px] font-semibold text-[#9A6B16]">
                                   {trek.maxAltitudeM}m
                                 </span>
                               </Link>
@@ -1085,20 +1159,20 @@ export const Navbar: React.FC = () => {
 
                 {/* Mobile Tour Section */}
                 {tourExpeditions.length > 0 && (
-                  <div className="mt-6 space-y-2 border-t border-white/10 pt-4">
-                    <div className="text-xs font-medium tracking-wider text-[#C69214]">
+                  <div className="mt-6 space-y-2 border-t border-slate-200 pt-4">
+                    <div className="text-xs font-semibold tracking-wider text-[#D9381E]">
                       {t('navTour')} ({tourExpeditions.length})
                     </div>
-                    <div className="space-y-1 rounded-xl border border-white/12 bg-white/5 px-3 py-2">
+                    <div className="space-y-1 rounded-xl border border-slate-200/90 bg-[#FAFBFD] px-3 py-2">
                       {tourExpeditions.map((tour) => (
                         <Link
                           key={tour.id}
                           to={`/trek/${tour.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center justify-between py-2 text-xs text-slate-200 hover:text-[#C69214]"
+                          className="flex items-center justify-between py-2 text-xs font-medium text-slate-700 hover:text-[#D9381E]"
                         >
                           <span className="truncate pr-2">{lt(tour.title)}</span>
-                          <span className="shrink-0 text-[13px] text-[#C69214] tabular-nums">
+                          <span className="shrink-0 text-[13px] font-semibold text-[#9A6B16] tabular-nums">
                             {tour.durationDays}d
                           </span>
                         </Link>
@@ -1108,39 +1182,39 @@ export const Navbar: React.FC = () => {
                 )}
 
                 {/* Quick Section Links */}
-                <div className="mt-6 space-y-2 border-t border-white/10 pt-4">
+                <div className="mt-6 space-y-2 border-t border-slate-200 pt-4">
                   <button
                     type="button"
                     onClick={() => handleAnchorJump('about-khumbu')}
-                    className="block w-full py-1.5 text-left text-sm text-slate-200"
+                    className="block w-full py-1.5 text-left text-sm font-medium text-[#0F1B2E] hover:text-[#D9381E]"
                   >
                     {t('navCompany')}
                   </button>
                   <Link
                     to="/blog"
                     onClick={() => setMobileOpen(false)}
-                    className="block w-full py-1.5 text-left text-sm text-slate-200"
+                    className="block w-full py-1.5 text-left text-sm font-medium text-[#0F1B2E] hover:text-[#D9381E]"
                   >
                     {t('navJournal')}
                   </Link>
                   <button
                     type="button"
                     onClick={() => handleAnchorJump('photo-albums')}
-                    className="block w-full py-1.5 text-left text-sm text-slate-200"
+                    className="block w-full py-1.5 text-left text-sm font-medium text-[#0F1B2E] hover:text-[#D9381E]"
                   >
                     {t('albumsTitle')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAnchorJump('faqs')}
-                    className="block w-full py-1.5 text-left text-sm text-slate-200"
+                    className="block w-full py-1.5 text-left text-sm font-medium text-[#0F1B2E] hover:text-[#D9381E]"
                   >
                     {t('navFaqs')}
                   </button>
                 </div>
               </div>
 
-              <div className="mt-6 border-t border-white/10 pt-4 text-xs text-slate-400">
+              <div className="mt-6 border-t border-slate-200 pt-4 text-xs text-slate-500">
                 Thamel, Kathmandu · Nepal
               </div>
             </motion.div>
