@@ -2,8 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
-import { fetchRegions, fetchSiteContent, resolveMediaUrl } from '../services/api';
-import type { RegionMeta } from '../types/api';
+import {
+  fetchCategories,
+  fetchExpeditions,
+  fetchRegions,
+  fetchSiteContent,
+  resolveMediaUrl,
+} from '../services/api';
+import type { CatalogCategoryRecord, Expedition, RegionMeta } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
@@ -12,11 +18,15 @@ export const RegionsSlider: React.FC = () => {
   const { locale, t, lt } = useLocale();
   const railRef = useRef<HTMLDivElement>(null);
   const [regions, setRegions] = useState<RegionMeta[]>([]);
+  const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
+  const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [regionImages, setRegionImages] = useState<Record<string, string>>({});
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     fetchRegions().then(setRegions);
+    fetchCategories().then(setCategories);
+    fetchExpeditions().then(setExpeditions);
     fetchSiteContent()
       .then((res) => {
         const imgs = res?.sections?.regions_images?.regionImages;
@@ -27,10 +37,58 @@ export const RegionsSlider: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const cards =
+    categories.length > 0
+      ? categories.map((cat) => {
+          const fallbackMeta = regions.find(
+            (r) => r.id === cat.slug || r.id === cat.slug.split('-')[0],
+          );
+          const slugPrefix = cat.slug.split('-')[0];
+          const matchedExps = expeditions.filter(
+            (e) =>
+              e.region === cat.slug ||
+              e.category === cat.slug ||
+              e.slug.includes(slugPrefix),
+          );
+          const liveHero = matchedExps.find((e) => isCustomPhotoUrl(e.heroImage))?.heroImage;
+          return {
+            id: cat.slug,
+            name: { ja: cat.nameJa, en: cat.nameEn },
+            kanji: fallbackMeta?.kanji ?? cat.nameJa.slice(0, 4),
+            altitudeRange:
+              cat.subtitleEn || fallbackMeta?.altitudeRange || (cat.groupType === 'activity-category' ? 'Nepal' : 'Himalayas'),
+            bestSeason: fallbackMeta?.bestSeason ?? {
+              ja: '春・秋 最適',
+              en: 'Mar–May / Sep–Nov',
+            },
+            description: {
+              ja: cat.descriptionEn || fallbackMeta?.description.ja || cat.nameJa,
+              en: cat.descriptionEn || fallbackMeta?.description.en || cat.nameEn,
+            },
+            imageUrl: regionImages[cat.slug] || cat.heroImage || liveHero || '',
+            matchedExps,
+          };
+        })
+      : regions.map((r) => {
+          const matchedExps = expeditions.filter(
+            (e) => e.region === r.id || e.slug.includes(r.id.split('-')[0]),
+          );
+          return {
+            id: r.id,
+            name: r.name,
+            kanji: r.kanji,
+            altitudeRange: r.altitudeRange,
+            bestSeason: r.bestSeason,
+            description: r.description,
+            imageUrl: regionImages[r.id] || r.imageUrl,
+            matchedExps,
+          };
+        });
+
   const scrollByCard = (dir: 'prev' | 'next') => {
     const nextIdx =
       dir === 'next'
-        ? Math.min(Math.max(0, regions.length - 1), activeIndex + 1)
+        ? Math.min(Math.max(0, cards.length - 1), activeIndex + 1)
         : Math.max(0, activeIndex - 1);
     setActiveIndex(nextIdx);
     if (railRef.current) {
@@ -68,7 +126,7 @@ export const RegionsSlider: React.FC = () => {
           <div className="flex items-center gap-3">
             <span className="text-xs font-medium text-slate-500 tabular-nums">
               {String(activeIndex + 1).padStart(2, '0')} /{' '}
-              {String(regions.length || 9).padStart(2, '0')}
+              {String(cards.length || 9).padStart(2, '0')}
             </span>
             <button
               type="button"
@@ -94,8 +152,9 @@ export const RegionsSlider: React.FC = () => {
           ref={railRef}
           className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4"
         >
-          {regions.map((region, idx) => {
+          {cards.map((region, idx) => {
             const imgUrl = regionImages[region.id] || region.imageUrl;
+            const firstMatch = region.matchedExps[0];
             return (
             <article
               key={region.id}
@@ -141,6 +200,10 @@ export const RegionsSlider: React.FC = () => {
                   <div className="absolute bottom-3 left-3.5 rounded-md bg-white/95 px-2.5 py-1 text-xs font-medium text-[#0F1B2E] tabular-nums">
                     {region.altitudeRange}
                   </div>
+                  <div className="absolute bottom-3 right-3.5 rounded-md bg-[#0B1322]/80 px-2 py-1 text-[11px] font-semibold text-[#E6B85C] backdrop-blur-md tabular-nums">
+                    {region.matchedExps.length}{' '}
+                    {locale === 'ja' ? 'ルート' : region.matchedExps.length === 1 ? 'route' : 'routes'}
+                  </div>
                 </div>
               </EditableImageSlot>
 
@@ -162,10 +225,18 @@ export const RegionsSlider: React.FC = () => {
                 </div>
 
                 <Link
-                  to={`/trek/${region.featuredSlug}`}
+                  to={firstMatch ? `/trek/${firstMatch.slug}` : '/#expeditions'}
                   className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[13px] font-medium text-[#0F1B2E] transition-colors group-hover:text-[#D9381E]"
                 >
-                  <span>{locale === 'ja' ? '遠征ドシエを開く' : 'Open Dossier'}</span>
+                  <span>
+                    {firstMatch
+                      ? locale === 'ja'
+                        ? '遠征ドシエを開く'
+                        : 'Open Dossier'
+                      : locale === 'ja'
+                        ? '全ルート一覧を見る'
+                        : 'View All Routes'}
+                  </span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>

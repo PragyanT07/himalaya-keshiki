@@ -1,21 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
-  Check,
-  ChevronDown,
   Compass,
-  Search,
   ShieldCheck,
   Star,
-  X,
 } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
-import type { Expedition, RegionId } from '../types/api';
+import type { Expedition } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
 
@@ -35,63 +31,6 @@ const ROUTE_INDEX: RouteIndexItem[] = [
   { slug: 'everest-base-camp-kala-patthar', label: 'Kala Patthar', altitudeM: 5545, altitudeLabel: '5,545m' },
 ];
 
-const REGION_OPTIONS: {
-  value: 'all' | RegionId;
-  label: { ja: string; en: string };
-  sub: { ja: string; en: string };
-}[] = [
-  {
-    value: 'all',
-    label: { ja: '全山域', en: 'All Regions' },
-    sub: { ja: 'ネパール全6遠征ルート', en: 'All 6 flagship expeditions' },
-  },
-  {
-    value: 'everest',
-    label: { ja: 'エベレスト / クンブ', en: 'Everest / Khumbu' },
-    sub: { ja: '5,364m – 5,545m · 2ルート', en: '5,364m – 5,545m · 2 Routes' },
-  },
-  {
-    value: 'annapurna',
-    label: { ja: 'アンナプルナ山群', en: 'Annapurna Massif' },
-    sub: { ja: '4,500m – 5,416m · 2ルート', en: '4,500m – 5,416m · 2 Routes' },
-  },
-  {
-    value: 'langtang',
-    label: { ja: 'ランタン谷', en: 'Langtang Valley' },
-    sub: { ja: '4,984m · 国内線不要', en: '4,984m · Overland access' },
-  },
-  {
-    value: 'manaslu',
-    label: { ja: 'マナスル山群', en: 'Manaslu Circuit' },
-    sub: { ja: '5,106m · 特別許可エリア', en: '5,106m · Restricted trail' },
-  },
-];
-
-const SEASON_OPTIONS: {
-  value: 'all' | 'spring' | 'autumn';
-  label: { ja: string; en: string };
-  sub: { ja: string; en: string };
-}[] = [
-  {
-    value: 'all',
-    label: { ja: '全季節', en: 'All Seasons' },
-    sub: { ja: '春・秋の最適シーズン', en: 'Spring & Autumn windows' },
-  },
-  {
-    value: 'spring',
-    label: { ja: '春 (3月 – 5月)', en: 'Spring (Mar – May)' },
-    sub: { ja: '石楠花と安定した午前晴天', en: 'Rhododendrons & mild mornings' },
-  },
-  {
-    value: 'autumn',
-    label: { ja: '秋 (10月 – 11月)', en: 'Autumn (Oct – Nov)' },
-    sub: { ja: '澄み渡る秋晴れと最高視界', en: 'Crystal skies & peak visibility' },
-  },
-];
-
-const DEFAULT_EXPEDITION_EMPTY = true;
-void DEFAULT_EXPEDITION_EMPTY;
-
 export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = ({
   sectionData,
 }) => {
@@ -100,20 +39,14 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
     typeof sectionData?.[key] === 'string' && (sectionData[key] as string).trim()
       ? (sectionData[key] as string)
       : fallback;
-  const navigate = useNavigate();
   const heroRef = useRef<HTMLElement>(null);
-  const searchWrapperRef = useRef<HTMLDivElement>(null);
 
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>('everest-base-camp-kala-patthar');
-  const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
     fetchExpeditions().then(setExpeditions);
   }, []);
-  const [openPopover, setOpenPopover] = useState<'search' | 'region' | 'season' | null>(null);
-  const [finderRegion, setFinderRegion] = useState<'all' | RegionId>('all');
-  const [finderSeason, setFinderSeason] = useState<'all' | 'spring' | 'autumn'>('all');
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -121,64 +54,11 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
   });
   const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '12%']);
 
-  // Click-outside & Escape key dismissal for search & custom popovers
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenPopover(null);
-    };
-    const onMouseDown = (e: MouseEvent) => {
-      if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target as Node)) {
-        setOpenPopover(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, []);
-
   const activeTrek =
     expeditions.find((e) => e.slug === selectedSlug) ?? expeditions[0];
 
   const backdropUrl =
     activeTrek && isCustomPhotoUrl(activeTrek.heroImage) ? activeTrek.heroImage : '';
-
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return expeditions.filter((exp) => {
-      if (finderRegion !== 'all' && exp.region !== finderRegion) return false;
-      if (finderSeason === 'spring' && !exp.bestWindows.en.toLowerCase().includes('mar')) {
-        if (!exp.bestWindows.en.toLowerCase().includes('apr')) return false;
-      }
-      if (finderSeason === 'autumn' && !exp.bestWindows.en.toLowerCase().includes('oct')) {
-        if (!exp.bestWindows.en.toLowerCase().includes('sep')) return false;
-      }
-      if (!q) return true;
-      const haystack = `${exp.title.en} ${exp.title.ja} ${exp.subtitle.en} ${exp.region} ${exp.maxAltitudeM}m ${exp.maxAltitudeM}`.toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [expeditions, searchQuery, finderRegion, finderSeason]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setOpenPopover(null);
-    if (searchQuery.trim() && searchResults.length > 0) {
-      navigate(`/trek/${searchResults[0].slug}`);
-      return;
-    }
-    if (finderRegion !== 'all') {
-      const firstInRegion = expeditions.find((exp) => exp.region === finderRegion);
-      if (firstInRegion) setSelectedSlug(firstInRegion.slug);
-    }
-    document.getElementById('expeditions')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const activeRegionOption =
-    REGION_OPTIONS.find((r) => r.value === finderRegion) ?? REGION_OPTIONS[0];
-  const activeSeasonOption =
-    SEASON_OPTIONS.find((s) => s.value === finderSeason) ?? SEASON_OPTIONS[0];
 
   return (
     <section
@@ -275,241 +155,44 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
                 : cmsStr('subtitleEn', t('heroSubtitle'))}
             </p>
 
-            {/* Interactive Search & Custom Popover Console (relative z-30) */}
-            <div ref={searchWrapperRef} className="relative z-30 mt-6">
-              <form
-                onSubmit={handleSearchSubmit}
-                className="grid grid-cols-1 gap-2 rounded-lg border border-white/40 bg-white/95 p-2 text-slate-900 shadow-[0_20px_50px_rgba(8,18,36,0.35)] backdrop-blur-xl lg:grid-cols-12 lg:items-center"
+            {/* Editorial Action Strip */}
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('expeditions')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="inline-flex items-center gap-2.5 rounded-md bg-[#D9381E] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(217,56,30,0.34)] transition-all hover:bg-[#B91C1C]"
               >
-                {/* Col 1: Live Keyword Search Input */}
-                <div className="relative flex items-center rounded-md px-3 py-2 transition-colors hover:bg-slate-100/80 lg:col-span-4">
-                  <Search className="mr-2.5 h-4 w-4 shrink-0 text-slate-500" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onFocus={() => setOpenPopover('search')}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setOpenPopover('search');
-                    }}
-                    placeholder={
-                      locale === 'ja'
-                        ? '山名・コース名で検索...'
-                        : 'Search peak, trek, or pass...'
-                    }
-                    aria-label="Search Himalayan expeditions"
-                    className="w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none sm:text-sm"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear search"
-                      className="ml-1 text-slate-400 hover:text-slate-700"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
+                <span>
+                  {locale === 'ja' ? '2027年 遠征ルートを見る' : 'Explore 2027 Expeditions'}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
 
-                {/* Col 2: Custom Popover Region Dropdown */}
-                <div className="relative border-t border-slate-200 lg:col-span-3 lg:border-l lg:border-t-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenPopover(openPopover === 'region' ? null : 'region')
-                    }
-                    aria-expanded={openPopover === 'region'}
-                    aria-label="Select region"
-                    className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition-colors hover:bg-slate-100/80"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold tracking-wider text-slate-500">
-                        {locale === 'ja' ? '山域' : 'REGION'}
-                      </div>
-                      <div className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
-                        {lt(activeRegionOption.label)}
-                      </div>
-                    </div>
-                    <ChevronDown
-                      className={`ml-2 h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
-                        openPopover === 'region' ? 'rotate-180 text-[#D9381E]' : ''
-                      }`}
-                    />
-                  </button>
+              <a
+                href="https://wa.me/9779851184920"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.06] px-5 py-3.5 text-sm font-medium text-slate-100 backdrop-blur-md transition-colors hover:border-[#C69214]/50 hover:bg-white/[0.12]"
+              >
+                <Compass className="h-4 w-4 text-[#E6B85C]" />
+                <span>
+                  {locale === 'ja' ? 'シェルパガイドに相談' : 'Consult a Sherpa Guide'}
+                </span>
+              </a>
 
-                  <AnimatePresence>
-                    {openPopover === 'region' && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.16 }}
-                        className="absolute left-0 top-full z-50 mt-2.5 min-w-[260px] rounded-lg border border-white/15 bg-[#0D1626]/95 p-1.5 shadow-[0_24px_48px_rgba(0,0,0,0.6)] backdrop-blur-xl"
-                      >
-                        {REGION_OPTIONS.map((opt) => {
-                          const isSelected = opt.value === finderRegion;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setFinderRegion(opt.value);
-                                setOpenPopover(null);
-                              }}
-                              className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left transition-colors ${
-                                isSelected
-                                  ? 'bg-white/10 text-white'
-                                  : 'text-slate-200 hover:bg-white/[0.06]'
-                              }`}
-                            >
-                              <div>
-                                <div className="text-sm font-semibold">{lt(opt.label)}</div>
-                                <div className="mt-0.5 text-[13px] text-slate-400">
-                                  {lt(opt.sub)}
-                                </div>
-                              </div>
-                              {isSelected && <Check className="h-3.5 w-3.5 text-[#E6B85C]" />}
-                            </button>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Col 3: Custom Popover Season Dropdown */}
-                <div className="relative border-t border-slate-200 lg:col-span-3 lg:border-l lg:border-t-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenPopover(openPopover === 'season' ? null : 'season')
-                    }
-                    aria-expanded={openPopover === 'season'}
-                    aria-label="Select season"
-                    className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition-colors hover:bg-slate-100/80"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold tracking-wider text-slate-500">
-                        {locale === 'ja' ? '季節' : 'SEASON'}
-                      </div>
-                      <div className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
-                        {lt(activeSeasonOption.label)}
-                      </div>
-                    </div>
-                    <ChevronDown
-                      className={`ml-2 h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
-                        openPopover === 'season' ? 'rotate-180 text-[#D9381E]' : ''
-                      }`}
-                    />
-                  </button>
-
-                  <AnimatePresence>
-                    {openPopover === 'season' && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.16 }}
-                        className="absolute left-0 top-full z-50 mt-2.5 min-w-[250px] rounded-lg border border-white/15 bg-[#0D1626]/95 p-1.5 shadow-[0_24px_48px_rgba(0,0,0,0.6)] backdrop-blur-xl"
-                      >
-                        {SEASON_OPTIONS.map((opt) => {
-                          const isSelected = opt.value === finderSeason;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setFinderSeason(opt.value);
-                                setOpenPopover(null);
-                              }}
-                              className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left transition-colors ${
-                                isSelected
-                                  ? 'bg-white/10 text-white'
-                                  : 'text-slate-200 hover:bg-white/[0.06]'
-                              }`}
-                            >
-                              <div>
-                                <div className="text-sm font-semibold">{lt(opt.label)}</div>
-                                <div className="mt-0.5 text-[13px] text-slate-400">
-                                  {lt(opt.sub)}
-                                </div>
-                              </div>
-                              {isSelected && <Check className="h-3.5 w-3.5 text-[#E6B85C]" />}
-                            </button>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Col 4: Primary CTA Button */}
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#D9381E] px-4 py-3 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(217,56,30,0.3)] transition-colors hover:bg-[#B91C1C] lg:col-span-2"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  <span>{locale === 'ja' ? '検索する' : 'Search Treks'}</span>
-                </button>
-              </form>
-
-              {/* Live Keyword Search Dropdown */}
-              <AnimatePresence>
-                {openPopover === 'search' && searchQuery.trim().length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-lg border border-white/20 bg-[#0D1626] p-2 shadow-[0_24px_48px_rgba(0,0,0,0.65)]"
-                  >
-                    {searchResults.length === 0 ? (
-                      <div className="px-3 py-3 text-xs text-slate-300">
-                        {locale === 'ja'
-                          ? '該当する遠征が見つかりませんでした。'
-                          : 'No matching expeditions found.'}
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-white/10">
-                        {searchResults.map((exp) => (
-                          <button
-                            key={exp.id}
-                            type="button"
-                            onClick={() => {
-                              setOpenPopover(null);
-                              navigate(`/trek/${exp.slug}`);
-                            }}
-                            className="flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left transition-colors hover:bg-white/10"
-                          >
-                            <div>
-                              <div className="text-sm font-medium text-[#F8FAFC]">
-                                {lt(exp.title)}
-                              </div>
-                              <div className="mt-0.5 text-xs text-slate-300">
-                                {exp.region.toUpperCase()} · {exp.durationDays}{' '}
-                                {locale === 'ja' ? '日間' : 'Days'} ·{' '}
-                                {exp.maxAltitudeM.toLocaleString()}m
-                              </div>
-                            </div>
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#E6B85C]">
-                              <span>
-                                {formatPrice(
-                                  fromPrice(exp).usd,
-                                  fromPrice(exp).jpy,
-                                )}
-                              </span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {expeditions.length > 0 && (
+                <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-[#0B1322]/55 px-3.5 py-2 text-xs font-medium text-slate-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E6B85C]" />
+                  {locale === 'ja'
+                    ? `厳選 ${expeditions.length} ルート公開中`
+                    : `${expeditions.length} Curated Routes`}
+                </span>
+              )}
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-[13px] text-slate-200/90">
+            <div className="mt-5 flex items-center gap-2 text-[13px] text-slate-200/90">
               <ShieldCheck className="h-3.5 w-3.5 text-[#E6B85C]" />
               <span>
                 {locale === 'ja'

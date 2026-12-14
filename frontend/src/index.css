@@ -98,6 +98,27 @@ html[lang='ja'] body {
 
 ::-webkit-scrollbar-thumb {
   background: rgba(198, 146, 20, 0.45);
+  border-radius: 9999px;
+}
+
+/* Mega-menu & panel custom scrollbar */
+.keshiki-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 146, 20, 0.55) rgba(255, 255, 255, 0.05);
+}
+.keshiki-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.keshiki-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 9999px;
+}
+.keshiki-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(198, 146, 20, 0.55);
+  border-radius: 9999px;
+}
+.keshiki-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 56, 30, 0.85);
 }
 
 ::-webkit-scrollbar-thumb:hover {
