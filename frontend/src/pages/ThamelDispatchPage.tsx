@@ -537,7 +537,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
             ...(isDevMode
               ? [{ id: 'bulk-uploader' as ConsoleTab, label: '0. Mass PDF Uploader', icon: UploadCloud }]
               : []),
-            { id: 'categories' as ConsoleTab, label: 'Categories & Massifs', icon: Layers },
+            { id: 'categories' as ConsoleTab, label: 'Categories & Treks', icon: Layers },
             { id: 'expeditions' as ConsoleTab, label: '1. Expeditions, Tours & Flights', icon: Calendar },
             { id: 'site-sections' as ConsoleTab, label: '2. Home Page & Global Sections', icon: Globe },
             { id: 'journal' as ConsoleTab, label: '3. Himalayan Journal (Blogs)', icon: BookOpen },

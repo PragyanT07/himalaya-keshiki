@@ -24,7 +24,7 @@ export const REGIONS: RegionMeta[] = [
   },
   {
     id: 'annapurna',
-    name: { ja: 'アンナプルナ山群', en: 'Annapurna Massif' },
+    name: { ja: 'アンナプルナ山群', en: 'Annapurna Trek' },
     kanji: '豊穣の女神',
     altitudeRange: '1,070m — 5,416m',
     bestSeason: { ja: '3–5月 / 10–11月', en: 'Mar–May / Oct–Nov' },
@@ -862,7 +862,7 @@ export const PHOTO_ALBUMS: PhotoAlbumItem[] = [
   },
   {
     id: 'alb-4',
-    title: { ja: 'マナスル北壁と氷河盆地', en: 'Manaslu Massif & Larkya Approach' },
+    title: { ja: 'マナスル北壁と氷河盆地', en: 'Manaslu Trek & Larkya Approach' },
     location: { ja: 'ヌブリ谷・マナスル', en: 'Nubri Valley, Manaslu' },
     altitudeM: 5106,
     imageUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85',

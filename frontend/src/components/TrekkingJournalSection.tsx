@@ -168,21 +168,30 @@ export const TrekkingJournalSection: React.FC<{ cmsPosts?: JournalPostRecord[] }
       className="border-b border-slate-200/80 bg-[#F8FAFC] py-24 text-[#0F1B2E]"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-        <div className="border-b border-slate-200/80 pb-8">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
-            {t('journalEyebrow')}
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-8 sm:flex-row sm:items-end">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
+              {t('journalEyebrow')}
+            </div>
+            <h2
+              className={`mt-2 font-medium text-[#0F1B2E] ${
+                locale === 'ja' ? 'font-mincho' : 'font-serif'
+              }`}
+              style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.25rem)' }}
+            >
+              {t('journalTitle')}
+            </h2>
+            <p className="mt-2 max-w-2xl text-base leading-[1.65] text-slate-600">
+              {t('journalSubtitle')}
+            </p>
           </div>
-          <h2
-            className={`mt-2 font-medium text-[#0F1B2E] ${
-              locale === 'ja' ? 'font-mincho' : 'font-serif'
-            }`}
-            style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.25rem)' }}
+          <Link
+            to="/blog"
+            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#0F1B2E] shadow-sm transition-colors hover:border-[#D9381E] hover:text-[#D9381E]"
           >
-            {t('journalTitle')}
-          </h2>
-          <p className="mt-2 max-w-2xl text-base leading-[1.65] text-slate-600">
-            {t('journalSubtitle')}
-          </p>
+            <span>{locale === 'ja' ? 'すべてのブログ記事を見る' : 'View All Blog Articles'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         {articles.length === 0 ? (

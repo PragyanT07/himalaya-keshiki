@@ -13,30 +13,31 @@ import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
-import type { DifficultyGrade, ElevationPoint, Expedition, RegionId } from '../types/api';
+import type { DifficultyGrade, ElevationPoint, Expedition } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
+import { resolveEffectiveRegion, type ShowcaseRegionKey } from '../utils/region';
 
 const KANJI_NUMBERS = ['一', '二', '三', '四', '五', '六'];
 
-const REGION_BADGE_LABELS: Record<RegionId, string> = {
+const REGION_BADGE_LABELS: Record<ShowcaseRegionKey, string> = {
   everest: 'KHUMBU',
   annapurna: 'ANNAPURNA',
   langtang: 'LANGTANG',
-  manaslu: 'MANASLU',
-  'upper-mustang': 'MUSTANG',
-  dolpo: 'DOLPO',
+  manaslu: 'MANASLU & MUSTANG',
   kanchenjunga: 'KANCHENJUNGA',
-  'makalu-barun': 'MAKALU',
   dhaulagiri: 'DHAULAGIRI',
+  tours: 'TOURS & FLIGHTS',
 };
 
-const REGION_TABS: { id: 'all' | RegionId; label: { ja: string; en: string } }[] = [
-  { id: 'all', label: { ja: '全ルート [06]', en: 'All Routes [06]' } },
+const BASE_REGION_TABS: { id: ShowcaseRegionKey; label: { ja: string; en: string } }[] = [
   { id: 'everest', label: { ja: 'エベレスト / クンブ', en: 'Everest / Khumbu' } },
   { id: 'annapurna', label: { ja: 'アンナプルナ', en: 'Annapurna' } },
   { id: 'langtang', label: { ja: 'ランタン', en: 'Langtang' } },
-  { id: 'manaslu', label: { ja: 'マナスル', en: 'Manaslu' } },
+  { id: 'manaslu', label: { ja: 'マナスル & ムスタン', en: 'Manaslu & Mustang' } },
+  { id: 'kanchenjunga', label: { ja: 'カンチェンジュンガ', en: 'Kanchenjunga' } },
+  { id: 'dhaulagiri', label: { ja: 'ダウラギリ / ドルポ', en: 'Dhaulagiri & Dolpo' } },
+  { id: 'tours', label: { ja: '遊覧飛行・文化ツアー', en: 'Tours & Flights' } },
 ];
 
 const GRADE_OPTIONS: { value: 'all' | DifficultyGrade; label: { ja: string; en: string } }[] = [
@@ -89,7 +90,7 @@ const MiniElevationSilhouette: React.FC<{ points: ElevationPoint[] }> = ({ point
 export const ExpeditionShowcase: React.FC = () => {
   const { locale, t, lt, formatPrice } = useLocale();
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
-  const [regionFilter, setRegionFilter] = useState<'all' | RegionId>('all');
+  const [regionFilter, setRegionFilter] = useState<'all' | ShowcaseRegionKey>('all');
   const [gradeFilter, setGradeFilter] = useState<'all' | DifficultyGrade>('all');
   const [altFilter, setAltFilter] = useState<'all' | '5000+' | '<5000'>('all');
   const [openFilter, setOpenFilter] = useState<'grade' | 'altitude' | null>(null);
@@ -119,9 +120,22 @@ export const ExpeditionShowcase: React.FC = () => {
     };
   }, []);
 
+  const regionTabs = useMemo(() => {
+    const countLabel = String(expeditions.length).padStart(2, '0');
+    const allTab: { id: 'all' | ShowcaseRegionKey; label: { ja: string; en: string } } = {
+      id: 'all',
+      label: { ja: `全ルート [${countLabel}]`, en: `All Routes [${countLabel}]` },
+    };
+    if (expeditions.length === 0) {
+      return [allTab, ...BASE_REGION_TABS.slice(0, 4)];
+    }
+    const present = new Set(expeditions.map((e) => resolveEffectiveRegion(e)));
+    return [allTab, ...BASE_REGION_TABS.filter((t) => present.has(t.id))];
+  }, [expeditions]);
+
   const filtered = useMemo(() => {
     return expeditions.filter((exp) => {
-      if (regionFilter !== 'all' && exp.region !== regionFilter) return false;
+      if (regionFilter !== 'all' && resolveEffectiveRegion(exp) !== regionFilter) return false;
       if (gradeFilter !== 'all' && exp.grade !== gradeFilter) return false;
       if (altFilter === '5000+' && exp.maxAltitudeM < 5000) return false;
       if (altFilter === '<5000' && exp.maxAltitudeM >= 5000) return false;
@@ -179,7 +193,7 @@ export const ExpeditionShowcase: React.FC = () => {
         >
           {/* Left: Region Pill Tabs */}
           <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white p-1.5 shadow-sm">
-            {REGION_TABS.map((tab) => {
+            {regionTabs.map((tab) => {
               const isSelected = regionFilter === tab.id;
               return (
                 <button
@@ -412,11 +426,11 @@ export const ExpeditionShowcase: React.FC = () => {
                         {String(safeIndex + 1).padStart(2, '0')}
                       </span>
                       <span className="mx-1.5 text-white/40">·</span>
-                      <span>{REGION_BADGE_LABELS[activeExp.region]}</span>
+                      <span>{REGION_BADGE_LABELS[resolveEffectiveRegion(activeExp)]}</span>
                     </div>
 
                     {/* Top-Right Difficulty Grade Badge */}
-                    <div className="absolute right-4 top-4 rounded-md bg-white/92 px-3 py-1.5 text-[13px] font-semibold text-[#0F1B2E] backdrop-blur-sm">
+                    <div className="absolute right-4 top-4 rounded-md bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-[#0F1B2E] backdrop-blur-sm">
                       Grade {activeExp.grade}
                     </div>
 
@@ -642,7 +656,7 @@ export const ExpeditionShowcase: React.FC = () => {
                         {KANJI_NUMBERS[idx] ?? idx + 1}
                       </span>
                       <span className="mx-1.5 text-white/40">·</span>
-                      <span>{REGION_BADGE_LABELS[exp.region]}</span>
+                      <span>{REGION_BADGE_LABELS[resolveEffectiveRegion(exp)]}</span>
                     </div>
 
                     {/* Top-Right Grade Badge */}

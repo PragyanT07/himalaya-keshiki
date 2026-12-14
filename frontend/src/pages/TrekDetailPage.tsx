@@ -532,7 +532,7 @@ export const TrekDetailPage: React.FC = () => {
       </section>
 
       {/* Sticky Horizontal Section Jump-Bar */}
-      <div className="sticky top-[106px] z-30 border-b border-slate-200/85 bg-white/95 backdrop-blur-md">
+      <div className="sticky top-[73px] z-30 border-b border-slate-200/85 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <div className="no-scrollbar flex items-center gap-1 overflow-x-auto py-1">
             {JUMP_SECTIONS.map((sec) => {

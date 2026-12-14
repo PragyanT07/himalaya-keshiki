@@ -8,6 +8,7 @@ import { Navbar } from './components/Navbar';
 import { SideLocalePanel } from './components/SideLocalePanel';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
+import { BlogPage } from './pages/BlogPage';
 import { TrekDetailPage } from './pages/TrekDetailPage';
 import { ThamelDispatchPage } from './pages/ThamelDispatchPage';
 import { DevBulkStudioPage } from './pages/DevBulkStudioPage';
@@ -36,6 +37,8 @@ const AppShell: React.FC = () => {
         <div className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:slug" element={<BlogPage />} />
             <Route path="/trek/:slug" element={<TrekDetailPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
