@@ -5,6 +5,7 @@ import { CuratorProvider } from './context/CuratorContext';
 import { CuratorPhotoOverlay } from './components/CuratorPhotoOverlay';
 import { KeshikiLoader } from './components/KeshikiLoader';
 import { Navbar } from './components/Navbar';
+import { SideLocalePanel } from './components/SideLocalePanel';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { TrekDetailPage } from './pages/TrekDetailPage';
@@ -31,6 +32,7 @@ const AppShell: React.FC = () => {
       <KeshikiLoader />
       <div className="flex min-h-screen flex-col bg-[#080B12]">
         <Navbar />
+        <SideLocalePanel />
         <div className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />

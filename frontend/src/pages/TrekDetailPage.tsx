@@ -78,7 +78,7 @@ export const TrekDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSection, setActiveSection] = useState<JumpSectionId>('overview');
-  const [expandedDays, setExpandedDays] = useState<number[]>([1, 2]);
+  const [expandedDays, setExpandedDays] = useState<number[]>([]);
   const [expandAllDays, setExpandAllDays] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export const TrekDetailPage: React.FC = () => {
       }
       setActiveSlide(0);
       setActiveSection('overview');
-      setExpandedDays([1, 2]);
+      setExpandedDays([]);
       setExpandAllDays(false);
       setLoading(false);
     });
@@ -245,7 +245,7 @@ export const TrekDetailPage: React.FC = () => {
 
   const handleToggleExpandAll = () => {
     if (expandAllDays) {
-      setExpandedDays([1, 2]);
+      setExpandedDays([]);
       setExpandAllDays(false);
     } else {
       setExpandedDays(expedition.itinerary.map((d) => d.day));

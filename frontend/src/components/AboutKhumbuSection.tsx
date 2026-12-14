@@ -3,6 +3,7 @@ import { useLocale } from '../context/LocaleContext';
 import { resolveMediaUrl } from '../services/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { EditableTextSlot } from './EditableTextSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 interface AboutKhumbuSectionProps {
@@ -97,26 +98,40 @@ export const AboutKhumbuSection: React.FC<AboutKhumbuSectionProps> = ({ sectionD
 
         {/* Right: Editorial Narrative & 3 Metrics */}
         <div className="lg:col-span-6">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
-            {locale === 'ja'
-              ? String(sectionData?.eyebrowJa ?? 'クンブ山群に創業 · 2009年')
-              : String(sectionData?.eyebrowEn ?? 'BORN IN THE KHUMBU · EST. 2009')}
-          </div>
-          <h2
-            className={`mt-3 font-medium leading-[1.15] text-[#0F1B2E] ${
-              locale === 'ja' ? 'font-mincho' : 'font-serif'
-            }`}
-            style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.25rem)' }}
+          <EditableTextSlot
+            label="About Us · Khumbu Heritage"
+            sectionKey="about_us"
+            existingData={sectionData}
+            fields={[
+              { key: 'eyebrowEn', label: 'Eyebrow (EN)', value: String(sectionData?.eyebrowEn ?? 'BORN IN THE KHUMBU · EST. 2009') },
+              { key: 'titleEn', label: 'Title (EN)', value: String(sectionData?.titleEn ?? t('aboutTitle')) },
+              { key: 'bodyEn', label: 'Body (EN)', value: String(sectionData?.bodyEn ?? t('aboutBody')), multiline: true },
+              { key: 'eyebrowJa', label: 'Eyebrow (JA)', value: String(sectionData?.eyebrowJa ?? 'クンブ山群に創業 · 2009年') },
+              { key: 'titleJa', label: 'Title (JA)', value: String(sectionData?.titleJa ?? t('aboutTitle')) },
+              { key: 'bodyJa', label: 'Body (JA)', value: String(sectionData?.bodyJa ?? t('aboutBody')), multiline: true },
+            ]}
           >
-            {locale === 'ja'
-              ? String(sectionData?.titleJa ?? t('aboutTitle'))
-              : String(sectionData?.titleEn ?? t('aboutTitle'))}
-          </h2>
-          <p className="mt-4 text-base leading-[1.65] text-slate-600">
-            {locale === 'ja'
-              ? String(sectionData?.bodyJa ?? t('aboutBody'))
-              : String(sectionData?.bodyEn ?? t('aboutBody'))}
-          </p>
+            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
+              {locale === 'ja'
+                ? String(sectionData?.eyebrowJa ?? 'クンブ山群に創業 · 2009年')
+                : String(sectionData?.eyebrowEn ?? 'BORN IN THE KHUMBU · EST. 2009')}
+            </div>
+            <h2
+              className={`mt-3 font-medium leading-[1.15] text-[#0F1B2E] ${
+                locale === 'ja' ? 'font-mincho' : 'font-serif'
+              }`}
+              style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.25rem)' }}
+            >
+              {locale === 'ja'
+                ? String(sectionData?.titleJa ?? t('aboutTitle'))
+                : String(sectionData?.titleEn ?? t('aboutTitle'))}
+            </h2>
+            <p className="mt-4 text-base leading-[1.65] text-slate-600">
+              {locale === 'ja'
+                ? String(sectionData?.bodyJa ?? t('aboutBody'))
+                : String(sectionData?.bodyEn ?? t('aboutBody'))}
+            </p>
+          </EditableTextSlot>
 
           <div className="mt-8 grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200/85 bg-white shadow-[0_4px_20px_rgba(15,27,46,0.04)]">
             {metrics.map((m) => (

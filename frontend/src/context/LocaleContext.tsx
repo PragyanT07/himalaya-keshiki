@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { Currency, Locale, LocalizedText } from '../types/expedition';
 import { TRANSLATIONS } from '../i18n/translations';
-import { fetchSiteContent } from '../services/api';
 
 interface LocaleContextValue {
   locale: Locale;
   currency: Currency;
+  isJapanDetected: boolean;
   setLocale: (locale: Locale) => void;
   setCurrency: (currency: Currency) => void;
   toggleLocale: () => void;
@@ -22,36 +22,40 @@ const STORAGE_CURRENCY_KEY = 'hk_currency_v2';
 const STORAGE_LOCALE_MANUAL_KEY = 'hk_locale_manual_v2';
 const STORAGE_CURRENCY_MANUAL_KEY = 'hk_currency_manual_v2';
 
+function detectJapanLocation(): boolean {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz === 'Asia/Tokyo' || tz === 'Japan') return true;
+  } catch {
+    // ignore timezone detection errors
+  }
+  try {
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    if (langs.some((l) => typeof l === 'string' && l.toLowerCase().startsWith('ja'))) {
+      return true;
+    }
+  } catch {
+    // ignore navigator language errors
+  }
+  return false;
+}
+
 export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [isJapanDetected] = useState<boolean>(() => detectJapanLocation());
+
   const [locale, setLocaleState] = useState<Locale>(() => {
+    const hasManual = localStorage.getItem(STORAGE_LOCALE_MANUAL_KEY) === '1';
     const saved = localStorage.getItem(STORAGE_LOCALE_KEY);
-    if (saved === 'ja' || saved === 'en') return saved;
-    return 'ja';
+    if (hasManual && (saved === 'ja' || saved === 'en')) return saved;
+    return detectJapanLocation() ? 'ja' : 'en';
   });
 
   const [currency, setCurrencyState] = useState<Currency>(() => {
+    const hasManual = localStorage.getItem(STORAGE_CURRENCY_MANUAL_KEY) === '1';
     const saved = localStorage.getItem(STORAGE_CURRENCY_KEY);
-    if (saved === 'JPY' || saved === 'USD') return saved;
-    return 'JPY';
+    if (hasManual && (saved === 'JPY' || saved === 'USD')) return saved;
+    return detectJapanLocation() ? 'JPY' : 'USD';
   });
-
-  useEffect(() => {
-    const hasManualLocale = localStorage.getItem(STORAGE_LOCALE_MANUAL_KEY) === '1';
-    const hasManualCurrency = localStorage.getItem(STORAGE_CURRENCY_MANUAL_KEY) === '1';
-    if (hasManualLocale && hasManualCurrency) return;
-
-    fetchSiteContent()
-      .then((res) => {
-        if (!res?.settings) return;
-        if (!hasManualLocale && (res.settings.defaultLocale === 'ja' || res.settings.defaultLocale === 'en')) {
-          setLocaleState(res.settings.defaultLocale);
-        }
-        if (!hasManualCurrency && (res.settings.defaultCurrency === 'JPY' || res.settings.defaultCurrency === 'USD')) {
-          setCurrencyState(res.settings.defaultCurrency);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_LOCALE_KEY, locale);
@@ -83,6 +87,7 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       locale,
       currency,
+      isJapanDetected,
       setLocale,
       setCurrency,
       toggleLocale,
@@ -94,7 +99,7 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? `¥${jpy.toLocaleString('en-US')}`
           : `$${usd.toLocaleString('en-US')}`,
     }),
-    [locale, currency],
+    [locale, currency, isJapanDetected],
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

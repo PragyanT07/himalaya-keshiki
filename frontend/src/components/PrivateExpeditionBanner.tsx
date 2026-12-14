@@ -5,6 +5,7 @@ import { useLocale } from '../context/LocaleContext';
 import { resolveMediaUrl } from '../services/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
+import { EditableTextSlot } from './EditableTextSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
 interface PrivateExpeditionBannerProps {
@@ -37,32 +38,46 @@ export const PrivateExpeditionBanner: React.FC<PrivateExpeditionBannerProps> = (
         <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-white/10 bg-[#0E1729] text-white shadow-[0_20px_50px_rgba(15,27,46,0.16)] lg:grid-cols-12">
           {/* Left Content */}
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-7">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
-              {locale === 'ja'
-                ? String(sectionData?.eyebrowJa ?? 'PRIVATE & BESPOKE EXPEDITIONS')
-                : String(sectionData?.eyebrowEn ?? 'PRIVATE & BESPOKE EXPEDITIONS')}
-            </div>
-            <h2
-              className={`mt-3 font-medium leading-[1.15] text-white ${
-                locale === 'ja' ? 'font-mincho' : 'font-serif'
-              }`}
-              style={{ fontSize: 'clamp(2rem, 3.4vw, 2.85rem)' }}
+            <EditableTextSlot
+              label="Private & Bespoke Banner"
+              sectionKey="custom_banner"
+              existingData={sectionData}
+              fields={[
+                { key: 'eyebrowEn', label: 'Eyebrow (EN)', value: String(sectionData?.eyebrowEn ?? 'PRIVATE & BESPOKE EXPEDITIONS') },
+                { key: 'titleEn', label: 'Title (EN)', value: String(sectionData?.titleEn ?? 'Planning a Private Group, Heli-Return, or Custom Dates?') },
+                { key: 'bodyEn', label: 'Body (EN)', value: String(sectionData?.bodyEn ?? 'Tailored departure dates, dedicated Japanese-speaking Sherpa leaders, or helicopter extraction from Gorakshep—our Thamel dispatch desk crafts custom itineraries within 24 hours.'), multiline: true },
+                { key: 'eyebrowJa', label: 'Eyebrow (JA)', value: String(sectionData?.eyebrowJa ?? 'PRIVATE & BESPOKE EXPEDITIONS') },
+                { key: 'titleJa', label: 'Title (JA)', value: String(sectionData?.titleJa ?? '貸切グループ・ヘリ下山・カスタム日程のご相談') },
+                { key: 'bodyJa', label: 'Body (JA)', value: String(sectionData?.bodyJa ?? 'ご希望の出発日、日本語専属ガイドの確約、ゴラクシェプからのヘリコプター帰還など、タメル拠点のシェルパ・デスクが24時間以内に特別行程をご提案します。'), multiline: true },
+              ]}
             >
-              {locale === 'ja'
-                ? String(sectionData?.titleJa ?? '貸切グループ・ヘリ下山・カスタム日程のご相談')
-                : String(sectionData?.titleEn ?? 'Planning a Private Group, Heli-Return, or Custom Dates?')}
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-[1.65] text-slate-300/90">
-              {locale === 'ja'
-                ? String(
-                    sectionData?.bodyJa ??
-                      'ご希望の出発日、日本語専属ガイドの確約、ゴラクシェプからのヘリコプター帰還など、タメル拠点のシェルパ・デスクが24時間以内に特別行程をご提案します。',
-                  )
-                : String(
-                    sectionData?.bodyEn ??
-                      'Tailored departure dates, dedicated Japanese-speaking Sherpa leaders, or helicopter extraction from Gorakshep—our Thamel dispatch desk crafts custom itineraries within 24 hours.',
-                  )}
-            </p>
+              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
+                {locale === 'ja'
+                  ? String(sectionData?.eyebrowJa ?? 'PRIVATE & BESPOKE EXPEDITIONS')
+                  : String(sectionData?.eyebrowEn ?? 'PRIVATE & BESPOKE EXPEDITIONS')}
+              </div>
+              <h2
+                className={`mt-3 font-medium leading-[1.15] text-white ${
+                  locale === 'ja' ? 'font-mincho' : 'font-serif'
+                }`}
+                style={{ fontSize: 'clamp(2rem, 3.4vw, 2.85rem)' }}
+              >
+                {locale === 'ja'
+                  ? String(sectionData?.titleJa ?? '貸切グループ・ヘリ下山・カスタム日程のご相談')
+                  : String(sectionData?.titleEn ?? 'Planning a Private Group, Heli-Return, or Custom Dates?')}
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-[1.65] text-slate-300/90">
+                {locale === 'ja'
+                  ? String(
+                      sectionData?.bodyJa ??
+                        'ご希望の出発日、日本語専属ガイドの確約、ゴラクシェプからのヘリコプター帰還など、タメル拠点のシェルパ・デスクが24時間以内に特別行程をご提案します。',
+                    )
+                  : String(
+                      sectionData?.bodyEn ??
+                        'Tailored departure dates, dedicated Japanese-speaking Sherpa leaders, or helicopter extraction from Gorakshep—our Thamel dispatch desk crafts custom itineraries within 24 hours.',
+                    )}
+              </p>
+            </EditableTextSlot>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <a

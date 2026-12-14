@@ -4,12 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronDown,
-  MapPin,
   Menu,
-  MessageCircle,
-  Phone,
   Search,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
@@ -144,6 +140,14 @@ export const Navbar: React.FC = () => {
     }
   };
 
+  const findMatchingSlug = (keywords: string[]): string | null => {
+    const match = expeditions.find((e) => {
+      const hay = `${e.slug} ${e.title.en} ${e.category ?? ''} ${e.navGroup ?? ''}`.toLowerCase();
+      return keywords.some((kw) => hay.includes(kw));
+    });
+    return match ? `/trek/${match.slug}` : null;
+  };
+
   const activitiesItems = [
     {
       title: { ja: 'ティーハウス・トレッキング', en: 'Teahouse Trekking' },
@@ -159,7 +163,11 @@ export const Navbar: React.FC = () => {
         ja: 'アイランドピーク・メラピーク等の公認ガイド登攀',
         en: 'NMA-guided ascents of Island Peak, Mera & Lobuche East',
       },
-      action: () => navigate('/trek/gokyo-lakes-cho-la-pass'),
+      action: () => {
+        const target = findMatchingSlug(['island', 'mera', 'lobuche', 'peak', 'cho-la', 'three-high']);
+        if (target) navigate(target);
+        else handleAnchorJump('expeditions');
+      },
     },
     {
       title: { ja: 'エベレスト・ヘリコプター遊覧', en: 'Everest Helicopter Tours' },
@@ -167,7 +175,11 @@ export const Navbar: React.FC = () => {
         ja: 'カトマンズ発着・カラパタール展望フライト',
         en: 'Private charter & Gorakshep heli-return logistics',
       },
-      action: () => handleAnchorJump('private-expeditions'),
+      action: () => {
+        const target = findMatchingSlug(['helicopter', 'heli', 'mountain-flight']);
+        if (target) navigate(target);
+        else handleAnchorJump('private-expeditions');
+      },
     },
     {
       title: { ja: 'ジャングルサファリ & 世界遺産', en: 'Jungle Safari & Heritage' },
@@ -175,7 +187,11 @@ export const Navbar: React.FC = () => {
         ja: 'チトワン国立公園とカトマンズ盆地の文化巡礼',
         en: 'Chitwan wildlife reserves & Kathmandu Durbar Squares',
       },
-      action: () => handleAnchorJump('regions-slider'),
+      action: () => {
+        const target = findMatchingSlug(['chitwan', 'heritage', 'cultural', 'kathmandu']);
+        if (target) navigate(target);
+        else handleAnchorJump('regions-slider');
+      },
     },
   ];
 
@@ -201,76 +217,6 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <div ref={navRef} className="sticky top-0 z-[60]">
-        {/* Urushi & Gold-Leaf Top Dispatch Strip */}
-        <div className="border-b border-[#C69214]/20 bg-[#07090E]/95 px-4 py-2 text-[13px] text-slate-300 sm:px-8">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-            {/* Left Dispatch Info */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 text-slate-200">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#C69214]" />
-                <span>
-                  {locale === 'ja' ? 'ネパール政府・TAAN公認' : 'Nepal Gov. & TAAN Certified'}
-                </span>
-              </span>
-              <span className="hidden text-[#C69214]/50 md:inline">｜</span>
-              <span className="hidden items-center gap-1 text-slate-300 md:inline-flex">
-                <MapPin className="h-3.5 w-3.5 text-[#C69214]" />
-                <span>Thamel, Kathmandu</span>
-              </span>
-            </div>
-
-            {/* Right Dispatch Actions & Compact Pill Toggles */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="hidden items-center gap-1.5 text-slate-300 lg:inline-flex">
-                <Phone className="h-3.5 w-3.5 text-[#C69214]" />
-                <span>+977 985-1184920 (24/7 Sherpa Desk)</span>
-              </span>
-              <span className="hidden text-[#C69214]/50 lg:inline">｜</span>
-              <a
-                href="https://wa.me/9779851184920"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden items-center gap-1.5 text-slate-200 transition-colors hover:text-[#C69214] sm:inline-flex"
-              >
-                <MessageCircle className="h-3.5 w-3.5 text-[#C69214]" />
-                <span>WhatsApp</span>
-              </a>
-              <span className="hidden text-[#C69214]/50 sm:inline">｜</span>
-
-              {/* Compact Pill Switcher */}
-              <div className="flex items-center rounded-md border border-white/16 bg-white/5 px-1.5 py-0.5 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={toggleLocale}
-                  aria-label="Toggle language"
-                  className="rounded-md px-2 py-0.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-[#C69214]"
-                >
-                  <span className={locale === 'ja' ? 'text-[#C69214]' : 'opacity-65'}>
-                    日本語
-                  </span>
-                  <span className="mx-1 text-white/25">|</span>
-                  <span className={locale === 'en' ? 'text-[#C69214]' : 'opacity-65'}>EN</span>
-                </button>
-                <span className="h-3 w-[1px] bg-white/15" />
-                <button
-                  type="button"
-                  onClick={toggleCurrency}
-                  aria-label="Toggle currency"
-                  className="rounded-md px-2 py-0.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-[#C69214]"
-                >
-                  <span className={currency === 'JPY' ? 'text-[#C69214]' : 'opacity-65'}>
-                    ¥ JPY
-                  </span>
-                  <span className="mx-1 text-white/25">|</span>
-                  <span className={currency === 'USD' ? 'text-[#C69214]' : 'opacity-65'}>
-                    $ USD
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Main Header */}
         <header className="border-b border-white/10 bg-[#080B12]/85 backdrop-blur-xl">
           <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
@@ -331,89 +277,104 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-80 overflow-hidden rounded-lg border border-white/15 bg-[#0D1626]/95 p-2 shadow-2xl backdrop-blur-xl"
+                      className="keshiki-scrollbar absolute left-0 top-full mt-3 max-h-[calc(100vh-110px)] w-[600px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-white/15 bg-[#0D1626]/95 p-3 shadow-2xl backdrop-blur-xl"
                     >
-                      {activitiesItems.map((item, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            setOpenMenu(null);
-                            item.action();
-                          }}
-                          className="block w-full rounded-md p-3 text-left transition-colors hover:bg-white/10"
-                        >
-                          <div className="text-[13px] font-semibold text-[#F8FAFC]">
-                            {lt(item.title)}
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+                        <div className="space-y-1 md:col-span-6">
+                          <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
+                            {locale === 'ja' ? 'アクティビティ種別' : 'Curated Experiences'}
                           </div>
-                          <div className="mt-1 text-xs text-slate-400">{lt(item.desc)}</div>
-                        </button>
-                      ))}
+                          {activitiesItems.map((item, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                setOpenMenu(null);
+                                item.action();
+                              }}
+                              className="block w-full rounded-md border border-transparent p-2.5 text-left transition-colors hover:border-white/10 hover:bg-white/[0.08]"
+                            >
+                              <div className="text-[13px] font-semibold text-[#F8FAFC]">
+                                {lt(item.title)}
+                              </div>
+                              <div className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                                {lt(item.desc)}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
 
-                      {activityCategories.length > 0 ? (
-                        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2">
-                          {activityCategories.map((actCat) => {
-                            const matched = expeditions.filter(
-                              (e) => e.category === actCat.slug || e.region === actCat.slug,
-                            );
-                            return (
-                              <div key={actCat.id} className="space-y-0.5">
-                                <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
-                                  {locale === 'ja' ? actCat.nameJa : actCat.nameEn}
-                                </div>
-                                {matched.length === 0 ? (
-                                  <div className="px-3 py-1 text-xs text-slate-500">
-                                    {locale === 'ja' ? '準備中' : 'No routes yet'}
+                        <div className="border-t border-white/10 pt-3 md:col-span-6 md:border-l md:border-t-0 md:pl-3 md:pt-0">
+                          {activityCategories.length > 0 ? (
+                            <div className="keshiki-scrollbar max-h-[340px] space-y-3 overflow-y-auto pr-1">
+                              {activityCategories.map((actCat) => {
+                                const matched = expeditions.filter(
+                                  (e) => e.category === actCat.slug || e.region === actCat.slug,
+                                );
+                                return (
+                                  <div key={actCat.id} className="space-y-1">
+                                    <div className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E6B85C]">
+                                      {locale === 'ja' ? actCat.nameJa : actCat.nameEn}
+                                    </div>
+                                    {matched.length === 0 ? (
+                                      <div className="px-2 py-1 text-xs text-slate-500">
+                                        {locale === 'ja' ? '準備中' : 'No routes yet'}
+                                      </div>
+                                    ) : (
+                                      matched.map((exp) => (
+                                        <Link
+                                          key={exp.id}
+                                          to={`/trek/${exp.slug}`}
+                                          onClick={() => setOpenMenu(null)}
+                                          className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                                        >
+                                          <span className="truncate pr-2">{lt(exp.title)}</span>
+                                          <ArrowRight className="h-3 w-3 shrink-0 text-[#E6B85C] opacity-70" />
+                                        </Link>
+                                      ))
+                                    )}
                                   </div>
-                                ) : (
-                                  matched.map((exp) => (
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="keshiki-scrollbar max-h-[340px] space-y-1 overflow-y-auto pr-1">
+                              <div className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#E6B85C]">
+                                {locale === 'ja'
+                                  ? 'ジープ・遊覧飛行・文化ツアー'
+                                  : 'Jeep, Flight & Cultural Tours'}
+                              </div>
+                              {expeditions.filter(
+                                (e) => e.navGroup && e.navGroup !== 'Trekking in Nepal',
+                              ).length === 0 ? (
+                                <div className="px-2 py-2 text-xs text-slate-400">
+                                  {locale === 'ja'
+                                    ? '公開準備中です。'
+                                    : 'Tours are currently being prepared.'}
+                                </div>
+                              ) : (
+                                expeditions
+                                  .filter(
+                                    (e) => e.navGroup && e.navGroup !== 'Trekking in Nepal',
+                                  )
+                                  .map((exp) => (
                                     <Link
                                       key={exp.id}
                                       to={`/trek/${exp.slug}`}
                                       onClick={() => setOpenMenu(null)}
-                                      className="flex items-center justify-between rounded-md px-3 py-1.5 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                                      className="flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
                                     >
                                       <span className="truncate pr-2">{lt(exp.title)}</span>
+                                      <span className="shrink-0 text-[11px] text-[#C69214]">
+                                        {exp.navGroup}
+                                      </span>
                                     </Link>
                                   ))
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        expeditions.filter(
-                          (e) =>
-                            e.navGroup &&
-                            e.navGroup !== 'Trekking in Nepal',
-                        ).length > 0 && (
-                          <div className="mt-2 border-t border-white/10 pt-2">
-                            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
-                              {locale === 'ja'
-                                ? 'ジープ・遊覧飛行・文化ツアー'
-                                : 'Jeep, Flight & Cultural Tours'}
+                              )}
                             </div>
-                            {expeditions
-                              .filter(
-                                (e) =>
-                                  e.navGroup && e.navGroup !== 'Trekking in Nepal',
-                              )
-                              .map((exp) => (
-                                <Link
-                                  key={exp.id}
-                                  to={`/trek/${exp.slug}`}
-                                  onClick={() => setOpenMenu(null)}
-                                  className="flex items-center justify-between rounded-md px-3 py-2 text-left text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
-                                >
-                                  <span className="truncate pr-2">{lt(exp.title)}</span>
-                                  <span className="shrink-0 text-[11px] text-[#C69214]">
-                                    {exp.navGroup}
-                                  </span>
-                                </Link>
-                              ))}
-                          </div>
-                        )
-                      )}
+                          )}
+                        </div>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>

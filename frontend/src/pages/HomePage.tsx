@@ -32,6 +32,23 @@ export const HomePage: React.FC = () => {
 
   useEffect(() => {
     fetchSiteContent().then(setSiteContent);
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ key: string; data: Record<string, unknown> }>).detail;
+      if (!detail?.key) return;
+      setSiteContent((prev) =>
+        prev
+          ? {
+              ...prev,
+              sections: {
+                ...prev.sections,
+                [detail.key]: detail.data,
+              },
+            }
+          : prev,
+      );
+    };
+    window.addEventListener('hk-site-content-updated', onUpdated);
+    return () => window.removeEventListener('hk-site-content-updated', onUpdated);
   }, []);
 
   useEffect(() => {

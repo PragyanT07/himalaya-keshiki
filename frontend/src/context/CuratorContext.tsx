@@ -18,17 +18,38 @@ export interface ActivePhotoSlotConfig {
   onUpdated?: (result: Record<string, unknown>) => void;
 }
 
+export interface TextSlotField {
+  key: string;
+  label: string;
+  value: string;
+  multiline?: boolean;
+}
+
+export interface ActiveTextSlotConfig {
+  label: string;
+  sectionKey: string;
+  existingData?: Record<string, unknown>;
+  fields: TextSlotField[];
+  onUpdated?: (updatedData: Record<string, unknown>) => void;
+}
+
 interface CuratorContextValue {
   isAuthenticated: boolean;
   sessionSource: 'dispatch' | 'dev' | null;
   photoEditMode: boolean;
   setPhotoEditMode: (v: boolean) => void;
   togglePhotoEditMode: () => void;
+  textEditMode: boolean;
+  setTextEditMode: (v: boolean) => void;
+  toggleTextEditMode: () => void;
   draftStatus: 'DRAFT' | null;
   setDraftStatus: (status: 'DRAFT' | null) => void;
   activeSlot: ActivePhotoSlotConfig | null;
   openSlotEditor: (config: ActivePhotoSlotConfig) => void;
   closeSlotEditor: () => void;
+  activeTextSlot: ActiveTextSlotConfig | null;
+  openTextEditor: (config: ActiveTextSlotConfig) => void;
+  closeTextEditor: () => void;
   refreshAuth: () => void;
 }
 
@@ -37,8 +58,10 @@ const CuratorContext = createContext<CuratorContextValue | null>(null);
 export const CuratorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [sessionSource, setSessionSource] = useState<'dispatch' | 'dev' | null>(null);
   const [photoEditMode, setPhotoEditMode] = useState(false);
+  const [textEditMode, setTextEditMode] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'DRAFT' | null>(null);
   const [activeSlot, setActiveSlot] = useState<ActivePhotoSlotConfig | null>(null);
+  const [activeTextSlot, setActiveTextSlot] = useState<ActiveTextSlotConfig | null>(null);
 
   const refreshAuth = useCallback(() => {
     const dispatch = getDispatchSession();
@@ -53,7 +76,9 @@ export const CuratorProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     setSessionSource(null);
     setPhotoEditMode(false);
+    setTextEditMode(false);
     setActiveSlot(null);
+    setActiveTextSlot(null);
   }, []);
 
   useEffect(() => {
@@ -71,12 +96,24 @@ export const CuratorProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setPhotoEditMode((prev) => !prev);
   }, []);
 
+  const toggleTextEditMode = useCallback(() => {
+    setTextEditMode((prev) => !prev);
+  }, []);
+
   const openSlotEditor = useCallback((config: ActivePhotoSlotConfig) => {
     setActiveSlot(config);
   }, []);
 
   const closeSlotEditor = useCallback(() => {
     setActiveSlot(null);
+  }, []);
+
+  const openTextEditor = useCallback((config: ActiveTextSlotConfig) => {
+    setActiveTextSlot(config);
+  }, []);
+
+  const closeTextEditor = useCallback(() => {
+    setActiveTextSlot(null);
   }, []);
 
   return (
@@ -87,11 +124,17 @@ export const CuratorProvider: React.FC<{ children: React.ReactNode }> = ({ child
         photoEditMode,
         setPhotoEditMode,
         togglePhotoEditMode,
+        textEditMode,
+        setTextEditMode,
+        toggleTextEditMode,
         draftStatus,
         setDraftStatus,
         activeSlot,
         openSlotEditor,
         closeSlotEditor,
+        activeTextSlot,
+        openTextEditor,
+        closeTextEditor,
         refreshAuth,
       }}
     >
@@ -109,11 +152,17 @@ export function useCurator(): CuratorContextValue {
       photoEditMode: false,
       setPhotoEditMode: () => {},
       togglePhotoEditMode: () => {},
+      textEditMode: false,
+      setTextEditMode: () => {},
+      toggleTextEditMode: () => {},
       draftStatus: null,
       setDraftStatus: () => {},
       activeSlot: null,
       openSlotEditor: () => {},
       closeSlotEditor: () => {},
+      activeTextSlot: null,
+      openTextEditor: () => {},
+      closeTextEditor: () => {},
       refreshAuth: () => {},
     };
   }

@@ -4,12 +4,14 @@ import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
 import {
   ArrowRight,
   Compass,
+  MessageCircle,
   ShieldCheck,
   Star,
 } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
+import { EditableTextSlot } from './EditableTextSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 import type { Expedition } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
@@ -124,36 +126,50 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
               </span>
             </div>
 
-            <h1
-              className={`mt-5 leading-[1.08] tracking-tight text-[#F8FAFC] ${
-                locale === 'ja' ? 'font-mincho font-semibold' : 'font-serif font-medium'
-              }`}
-              style={{ fontSize: 'clamp(2.5rem, 4.9vw, 4.5rem)' }}
+            <EditableTextSlot
+              label="Hero Headline & Subtitle"
+              sectionKey="hero"
+              existingData={sectionData}
+              fields={[
+                { key: 'headlineEnLine1', label: 'Headline Line 1 (EN)', value: cmsStr('headlineEnLine1', 'In Reverence') },
+                { key: 'headlineEnLine2', label: 'Headline Line 2 (EN)', value: cmsStr('headlineEnLine2', 'of High Silence.') },
+                { key: 'subtitleEn', label: 'Subtitle (EN)', value: cmsStr('subtitleEn', t('heroSubtitle')), multiline: true },
+                { key: 'headlineJaLine1', label: 'Headline Line 1 (JA)', value: cmsStr('headlineJaLine1', '神々の座へ、') },
+                { key: 'headlineJaLine2', label: 'Headline Line 2 (JA)', value: cmsStr('headlineJaLine2', '静謐なる歩みを。') },
+                { key: 'subtitleJa', label: 'Subtitle (JA)', value: cmsStr('subtitleJa', t('heroSubtitle')), multiline: true },
+              ]}
             >
-              {locale === 'ja' ? (
-                <>
-                  {cmsStr('headlineJaLine1', '神々の座へ、')}
-                  <br />
-                  <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text text-transparent">
-                    {cmsStr('headlineJaLine2', '静謐なる歩みを。')}
-                  </span>
-                </>
-              ) : (
-                <>
-                  {cmsStr('headlineEnLine1', 'In Reverence')}
-                  <br />
-                  <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text italic text-transparent">
-                    {cmsStr('headlineEnLine2', 'of High Silence.')}
-                  </span>
-                </>
-              )}
-            </h1>
+              <h1
+                className={`mt-5 leading-[1.08] tracking-tight text-[#F8FAFC] ${
+                  locale === 'ja' ? 'font-mincho font-semibold' : 'font-serif font-medium'
+                }`}
+                style={{ fontSize: 'clamp(2.5rem, 4.9vw, 4.5rem)' }}
+              >
+                {locale === 'ja' ? (
+                  <>
+                    {cmsStr('headlineJaLine1', '神々の座へ、')}
+                    <br />
+                    <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text text-transparent">
+                      {cmsStr('headlineJaLine2', '静謐なる歩みを。')}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {cmsStr('headlineEnLine1', 'In Reverence')}
+                    <br />
+                    <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text italic text-transparent">
+                      {cmsStr('headlineEnLine2', 'of High Silence.')}
+                    </span>
+                  </>
+                )}
+              </h1>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-100/90 sm:text-base">
-              {locale === 'ja'
-                ? cmsStr('subtitleJa', t('heroSubtitle'))
-                : cmsStr('subtitleEn', t('heroSubtitle'))}
-            </p>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-100/90 sm:text-base">
+                {locale === 'ja'
+                  ? cmsStr('subtitleJa', t('heroSubtitle'))
+                  : cmsStr('subtitleEn', t('heroSubtitle'))}
+              </p>
+            </EditableTextSlot>
 
             {/* Editorial Action Strip */}
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -173,12 +189,14 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
               <a
                 href="https://wa.me/9779851184920"
                 target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.06] px-5 py-3.5 text-sm font-medium text-slate-100 backdrop-blur-md transition-colors hover:border-[#C69214]/50 hover:bg-white/[0.12]"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.06] px-5 py-3.5 text-sm font-medium text-slate-100 backdrop-blur-md transition-colors hover:border-[#25D366]/60 hover:bg-white/[0.12]"
               >
-                <Compass className="h-4 w-4 text-[#E6B85C]" />
+                <MessageCircle className="h-4 w-4 text-[#25D366]" />
                 <span>
-                  {locale === 'ja' ? 'シェルパガイドに相談' : 'Consult a Sherpa Guide'}
+                  {locale === 'ja'
+                    ? 'WhatsApp · 24時間シェルパ相談'
+                    : 'WhatsApp · 24/7 Sherpa Desk'}
                 </span>
               </a>
 
