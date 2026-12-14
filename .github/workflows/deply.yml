@@ -1,0 +1,120 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # JOB 1: Backend & Frontend Typecheck + Production Build Verification
+  # =========================================================================
+  verify:
+    name: Typecheck & Production Build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: himalaya_keshiki_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install & Build Backend
+        working-directory: backend
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/himalaya_keshiki_test?schema=public"
+          JWT_SECRET: "ci-build-test-secret-minimum-32-chars-long"
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npx tsc --noEmit
+          npm run build
+
+      - name: Install & Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run build
+
+  # =========================================================================
+  # JOB 2: Automated Production Deployment to VPS
+  # =========================================================================
+  deploy:
+    name: Deploy to Production VPS
+    needs: [verify]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy & Reload via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -e
+
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            export PATH="$PATH:/usr/local/bin"
+
+            echo "Starting Automated Deployment on $(hostname)..."
+            cd ${{ secrets.VPS_APP_DIR }}
+
+            echo "Pulling latest commits from origin/main..."
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "Building Backend & Running Migrations..."
+            cd backend
+            npm install --no-audit
+            npx prisma generate
+            npx prisma migrate deploy
+            npm run build
+
+            echo "Building Frontend..."
+            cd ../frontend
+            npm install --no-audit
+            npm run build
+
+            echo "Reloading PM2 process..."
+            cd ..
+            pm2 reload himalaya-keshiki-backend || pm2 restart himalaya-keshiki-backend
+
+            echo "Running healthcheck on port 4000..."
+            sleep 3
+            if curl -f -s http://127.0.0.1:4000/api/health | grep -q "connected"; then
+              echo "Health check PASSED! Himalaya Keshiki is live."
+            else
+              echo "Health check FAILED!"
+              pm2 logs himalaya-keshiki-backend --lines 25 --nostream
+              exit 1
+            fi
