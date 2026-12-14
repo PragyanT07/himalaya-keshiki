@@ -84,7 +84,7 @@ export const PrivateExpeditionBanner: React.FC<PrivateExpeditionBannerProps> = (
                 href={whatsappCustomUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-[#D9381E] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(217,56,30,0.3)] transition-colors hover:bg-[#B91C1C]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#16A34A] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(22,163,74,0.28)] transition-colors hover:bg-[#15803D]"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>

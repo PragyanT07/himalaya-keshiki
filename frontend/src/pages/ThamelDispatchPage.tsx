@@ -47,7 +47,10 @@ import {
   updateOperatorCredentials,
   verifyDispatchSession,
 } from '../services/api';
-import { CategoriesCmsPanel } from '../components/dispatch/CategoriesCmsPanel';
+import {
+  CategoriesCmsPanel,
+} from '../components/dispatch/CategoriesCmsPanel';
+import { isTourExpedition } from '../utils/region';
 import { DevBulkUploaderPanel } from '../components/dispatch/DevBulkUploaderPanel';
 import { ExpeditionFullEditorModal } from '../components/dispatch/ExpeditionFullEditorModal';
 import {
@@ -106,6 +109,11 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
   );
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingFilter, setBookingFilter] = useState<'All' | BookingStatus>('All');
+  const [expeditionSubTab, setExpeditionSubTab] = useState<'all' | 'trek' | 'activities' | 'tour'>('all');
+  const [dirtyRows, setDirtyRows] = useState<
+    Record<string, { exp: Expedition; usd: number; jpy: number; departureId: string; spots: number }>
+  >({});
+  const [savingAll, setSavingAll] = useState(false);
   const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [siteSections, setSiteSections] = useState<SiteSectionRecord[]>([]);
@@ -670,91 +678,177 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
         )}
 
         {/* Tab 1: Expeditions, Tours & Flights (Single Create, Full Edit & Delete — NO Bulk PDF) */}
-        {activeTab === 'expeditions' && (
+        {activeTab === 'expeditions' && (() => {
+          const classifyGroup = (e: Expedition): 'trek' | 'activities' | 'tour' => {
+            if (e.navGroup === 'Activities') return 'activities';
+            if (e.navGroup === 'Tour' || isTourExpedition(e)) return 'tour';
+            return 'trek';
+          };
+          const trekList = expeditions.filter((e) => classifyGroup(e) === 'trek');
+          const activityList = expeditions.filter((e) => classifyGroup(e) === 'activities');
+          const tourList = expeditions.filter((e) => classifyGroup(e) === 'tour');
+          const visibleExpeditions =
+            expeditionSubTab === 'trek'
+              ? trekList
+              : expeditionSubTab === 'activities'
+                ? activityList
+                : expeditionSubTab === 'tour'
+                  ? tourList
+                  : expeditions;
+          const dirtyCount = Object.keys(dirtyRows).length;
+
+          const handleSaveAllRows = async () => {
+            const entries = Object.values(dirtyRows);
+            if (entries.length === 0) {
+              showToast('No unsaved row edits to save.');
+              return;
+            }
+            setSavingAll(true);
+            try {
+              await Promise.all(
+                entries.map((row) =>
+                  handleSaveExpeditionRow(row.exp, row.usd, row.jpy, row.departureId, row.spots),
+                ),
+              );
+              setDirtyRows({});
+              showToast(`Saved ${entries.length} modified offering(s)!`);
+            } finally {
+              setSavingAll(false);
+            }
+          };
+
+          return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
               <div>
                 <h2 className="font-serif text-2xl font-medium text-[#0F1B2E]">
-                  Expeditions, Tours &amp; Flights CMS ({expeditions.length})
+                  Offerings CMS ({expeditions.length})
                 </h2>
                 <p className="text-[13px] text-slate-500">
-                  Create individual offerings, edit all 11 dossier sections, toggle Draft/Published, or delete entries.
+                  Separated into Treks, Activities, and Tours. Massifs apply exclusively to Treks.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  const stamp = Date.now().toString(36);
-                  const created = await createOrUpsertExpedition({
-                    slug: `custom-offering-${stamp}`,
-                    regionId: 'everest',
-                    category: 'trekking',
-                    navGroup: 'Trekking in Nepal',
-                    categoryLabelEn: 'Himalayan Expedition',
-                    categoryLabelJa: 'ヒマラヤ遠征',
-                    status: 'DRAFT',
-                    grade: 'II',
-                    maxAltitudeM: 3800,
-                    durationDays: 7,
-                    basePriceUsd: 980,
-                    basePriceJpy: 149000,
-                    coordinates: '27°59\'46"N 86°49\'43"E',
-                    lat: 27.9961,
-                    lng: 86.8286,
-                    heroImage:
-                      'https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?auto=format&fit=crop&w=1200&q=85',
-                    gallery: [
-                      'https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?auto=format&fit=crop&w=1200&q=85',
-                    ],
-                    titleEn: `New Himalayan Offering (${stamp})`,
-                    titleJa: `新規ヒマラヤ遠征 (${stamp})`,
-                    subtitleEn: 'Draft offering ready for dossier editing.',
-                    subtitleJa: '下書き遠征プラン',
-                    tategakiJa: 'ヒマラヤ景色・神々の座へ',
-                    summaryEn: 'Edit this overview in the Full Dossier Editor.',
-                    summaryJa: '概要を編集してください。',
-                    bestSeasonEn: 'Mar–May, Oct–Nov',
-                    bestSeasonJa: '春・秋',
-                    kigoEn: 'Spring & Autumn',
-                    kigoJa: '春・秋',
-                    atAGlance: [{ label: 'Duration', value: '7 Days' }],
-                    highlights: [{ ja: 'ハイライト', en: 'Curated Himalayan route' }],
-                    editorialSections: [],
-                    elevationProfile: [],
-                    itinerary: [],
-                    inclusions: [],
-                    exclusions: [],
-                    packingList: [],
-                    packingChecklist: [],
-                    faqs: [],
-                    guide: {
-                      id: 'guide-thamel-lead',
-                      name: 'Pasang Dorjee Sherpa',
-                      kanjiOrTitle: 'NMA Guide',
-                      nmaLicense: 'NMA #4812',
-                      languages: { ja: '日本語 · English', en: '日本語 · English' },
-                      summitRecord: { ja: '65+ Summits', en: '65+ Summits' },
-                      experienceYears: 16,
-                      bio: { ja: '安全第一', en: 'Safety first.' },
-                      portraitUrl:
-                        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=85',
-                    },
-                    departures2027: [],
-                    groupTiers: [],
-                    addOns: [],
-                  });
-                  setExpeditions(await fetchDispatchExpeditions());
-                  setEditingExpedition(created);
-                  showToast('Created draft offering');
-                }}
-                className="inline-flex items-center gap-2 rounded-md bg-[#D9381E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#B91C1C]"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Create Single Offering</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={savingAll || dirtyCount === 0}
+                  onClick={() => void handleSaveAllRows()}
+                  className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold shadow-sm transition-colors ${
+                    dirtyCount > 0
+                      ? 'bg-[#0E1729] text-white hover:bg-[#D9381E]'
+                      : 'border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <span>
+                    {savingAll
+                      ? 'Saving All...'
+                      : dirtyCount > 0
+                        ? `Save All (${dirtyCount})`
+                        : 'Save All'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const stamp = Date.now().toString(36);
+                    const isTour = expeditionSubTab === 'tour';
+                    const isAct = expeditionSubTab === 'activities';
+                    const created = await createOrUpsertExpedition({
+                      slug: `custom-offering-${stamp}`,
+                      regionId: 'everest',
+                      category: isTour ? 'overland-jeep' : isAct ? 'peak-climbing' : 'trekking',
+                      navGroup: isTour ? 'Tour' : isAct ? 'Activities' : 'Trekking in Nepal',
+                      categoryLabelEn: isTour
+                        ? 'Himalayan Tour'
+                        : isAct
+                          ? 'Alpine Activity'
+                          : 'Himalayan Expedition',
+                      categoryLabelJa: 'ヒマラヤ遠征',
+                      status: 'DRAFT',
+                      grade: 'II',
+                      maxAltitudeM: 3800,
+                      durationDays: 7,
+                      basePriceUsd: 980,
+                      basePriceJpy: 149000,
+                      coordinates: '27°59\'46"N 86°49\'43"E',
+                      lat: 27.9961,
+                      lng: 86.8286,
+                      heroImage: '',
+                      gallery: [],
+                      titleEn: `New Himalayan Offering (${stamp})`,
+                      titleJa: `新規ヒマラヤ遠征 (${stamp})`,
+                      subtitleEn: 'Draft offering ready for dossier editing.',
+                      subtitleJa: '下書き遠征プラン',
+                      tategakiJa: 'ヒマラヤ景色・神々の座へ',
+                      summaryEn: 'Edit this overview in the Full Dossier Editor.',
+                      summaryJa: '概要を編集してください。',
+                      bestSeasonEn: 'Mar–May, Oct–Nov',
+                      bestSeasonJa: '春・秋',
+                      kigoEn: 'Spring & Autumn',
+                      kigoJa: '春・秋',
+                      atAGlance: [{ label: 'Duration', value: '7 Days' }],
+                      highlights: [{ ja: 'ハイライト', en: 'Curated Himalayan route' }],
+                      editorialSections: [],
+                      elevationProfile: [],
+                      itinerary: [],
+                      inclusions: [],
+                      exclusions: [],
+                      packingList: [],
+                      packingChecklist: [],
+                      faqs: [],
+                      guide: {
+                        id: 'guide-thamel-lead',
+                        name: 'Pasang Dorjee Sherpa',
+                        kanjiOrTitle: 'NMA Guide',
+                        nmaLicense: 'NMA #4812',
+                        languages: { ja: '日本語 · English', en: '日本語 · English' },
+                        summitRecord: { ja: '65+ Summits', en: '65+ Summits' },
+                        experienceYears: 16,
+                        bio: { ja: '安全第一', en: 'Safety first.' },
+                        portraitUrl: '',
+                      },
+                      departures2027: [],
+                      groupTiers: [],
+                      addOns: [],
+                    });
+                    setExpeditions(await fetchDispatchExpeditions());
+                    setEditingExpedition(created);
+                    showToast('Created draft offering');
+                  }}
+                  className="inline-flex items-center gap-2 rounded-md bg-[#D9381E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#B91C1C]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Create Single Offering</span>
+                </button>
+              </div>
             </div>
 
-            {expeditions.map((exp) => {
+            {/* Sub-tabs: All / Treks / Activities / Tours */}
+            <div className="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
+              {(
+                [
+                  { id: 'all', label: `All Offerings (${expeditions.length})` },
+                  { id: 'trek', label: `Treks (${trekList.length})` },
+                  { id: 'activities', label: `Activities (${activityList.length})` },
+                  { id: 'tour', label: `Tours (${tourList.length})` },
+                ] as const
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setExpeditionSubTab(sub.id)}
+                  className={`rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                    expeditionSubTab === sub.id
+                      ? 'bg-[#0E1729] text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleExpeditions.map((exp) => {
               const solo = exp.pricingTiers.find((t) => t.groupSize === '1') ?? exp.pricingTiers[0];
               const firstDep = exp.departures2027[0];
               return (
@@ -767,7 +861,27 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
                   departureId={firstDep?.id ?? ''}
                   departureLabel={firstDep?.startDate ?? '2027'}
                   canDelete={true}
-                  onSave={handleSaveExpeditionRow}
+                  isDirty={Boolean(dirtyRows[exp.id])}
+                  onDirtyChange={(usd, jpy, spots) =>
+                    setDirtyRows((prev) => ({
+                      ...prev,
+                      [exp.id]: {
+                        exp,
+                        usd,
+                        jpy,
+                        departureId: firstDep?.id ?? '',
+                        spots,
+                      },
+                    }))
+                  }
+                  onSave={async (targetExp, usd, jpy, depId, spots) => {
+                    await handleSaveExpeditionRow(targetExp, usd, jpy, depId, spots);
+                    setDirtyRows((prev) => {
+                      const next = { ...prev };
+                      delete next[targetExp.id];
+                      return next;
+                    });
+                  }}
                   onEditFull={() => setEditingExpedition(exp)}
                   onDuplicate={async () => {
                     const cloned = await duplicateDispatchExpedition(exp.id);
@@ -788,7 +902,8 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
               );
             })}
           </div>
-        )}
+          );
+        })()}
 
         {/* Tab 2: Home Page & Global Sections */}
         {activeTab === 'site-sections' && (
@@ -1129,6 +1244,8 @@ const ExpeditionEditorRow: React.FC<{
   departureId: string;
   departureLabel: string;
   canDelete: boolean;
+  isDirty?: boolean;
+  onDirtyChange?: (usd: number, jpy: number, spots: number) => void;
   onSave: (exp: Expedition, usd: number, jpy: number, depId: string, spots: number) => void;
   onEditFull: () => void;
   onDuplicate: () => void;
@@ -1141,6 +1258,8 @@ const ExpeditionEditorRow: React.FC<{
   departureId,
   departureLabel,
   canDelete,
+  isDirty,
+  onDirtyChange,
   onSave,
   onEditFull,
   onDuplicate,
@@ -1151,7 +1270,11 @@ const ExpeditionEditorRow: React.FC<{
   const [spots, setSpots] = useState(initialSpots);
 
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center">
+    <div
+      className={`flex flex-col justify-between gap-4 rounded-lg border bg-white p-5 shadow-sm lg:flex-row lg:items-center ${
+        isDirty ? 'border-[#D9381E]/50 ring-1 ring-[#D9381E]/25' : 'border-slate-200'
+      }`}
+    >
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-semibold text-[#0F1B2E]">{exp.title.en}</span>
@@ -1180,7 +1303,11 @@ const ExpeditionEditorRow: React.FC<{
           <input
             type="number"
             value={usd}
-            onChange={(e) => setUsd(Number(e.target.value))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setUsd(next);
+              onDirtyChange?.(next, jpy, spots);
+            }}
             className="mt-1 w-24 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-sm tabular-nums"
           />
         </div>
@@ -1189,7 +1316,11 @@ const ExpeditionEditorRow: React.FC<{
           <input
             type="number"
             value={jpy}
-            onChange={(e) => setJpy(Number(e.target.value))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setJpy(next);
+              onDirtyChange?.(usd, next, spots);
+            }}
             className="mt-1 w-28 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-sm tabular-nums"
           />
         </div>
@@ -1198,7 +1329,11 @@ const ExpeditionEditorRow: React.FC<{
           <input
             type="number"
             value={spots}
-            onChange={(e) => setSpots(Number(e.target.value))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setSpots(next);
+              onDirtyChange?.(usd, jpy, next);
+            }}
             className="mt-1 w-20 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-sm tabular-nums"
           />
         </div>

@@ -9,7 +9,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Compass,
+  Footprints,
   Home,
   Maximize2,
   Mountain,
@@ -584,7 +586,7 @@ export const TrekDetailPage: React.FC = () => {
             >
               {locale === 'ja' ? '遠征・ルート概要' : 'Overview & Route Briefing'}
             </h2>
-            <p className="mt-4 text-base leading-[1.7] text-slate-600">
+            <p className="mt-4 text-base leading-[1.8] text-slate-700 sm:text-[17px]">
               {lt(expedition.overview)}
             </p>
 
@@ -614,7 +616,7 @@ export const TrekDetailPage: React.FC = () => {
                             <Shield className="h-4 w-4 text-[#D9381E]" />
                             <span>{sec.heading}</span>
                           </div>
-                          <p className="mt-2.5 text-[15px] leading-[1.7] text-slate-700">
+                          <p className="mt-2.5 text-base leading-[1.8] text-slate-700 sm:text-[17px]">
                             {sec.body}
                           </p>
                         </div>
@@ -637,10 +639,10 @@ export const TrekDetailPage: React.FC = () => {
                                 key={sIdx}
                                 className="rounded-md border border-slate-200/80 bg-[#F8FAFC] p-4"
                               >
-                                <div className="text-[13px] font-semibold text-[#D9381E]">
+                                <div className="text-sm font-semibold text-[#D9381E]">
                                   {m[1]} {m[2] ?? ''}
                                 </div>
-                                <p className="mt-1.5 text-[14px] leading-relaxed text-slate-600">
+                                <p className="mt-1.5 text-[15px] leading-relaxed text-slate-700">
                                   {m[3].trim()}
                                 </p>
                               </div>
@@ -659,7 +661,7 @@ export const TrekDetailPage: React.FC = () => {
                         >
                           {sec.heading}
                         </h3>
-                        <p className="mt-1.5 text-[15px] leading-[1.7] text-slate-600">
+                        <p className="mt-1.5 text-base leading-[1.8] text-slate-700 sm:text-[17px]">
                           {sec.body}
                         </p>
                       </div>
@@ -690,10 +692,10 @@ export const TrekDetailPage: React.FC = () => {
                       key={idx}
                       className="rounded-md border border-slate-200/75 bg-[#F8FAFC] p-3.5"
                     >
-                      <div className="text-[12px] font-semibold uppercase tracking-wider text-[#D9381E]">
+                      <div className="text-[13px] font-semibold uppercase tracking-wider text-[#D9381E]">
                         {item.label}
                       </div>
-                      <div className="mt-1 text-[14px] font-semibold text-[#0F1B2E]">
+                      <div className="mt-1 text-[15px] font-semibold text-[#0F1B2E]">
                         {item.value}
                       </div>
                     </div>
@@ -709,8 +711,8 @@ export const TrekDetailPage: React.FC = () => {
                         className="rounded-md border border-slate-200/75 bg-[#F8FAFC] p-3.5"
                       >
                         <Icon className="h-4 w-4 text-[#D9381E]" />
-                        <div className="mt-2 text-[13px] text-slate-500">{fact.label[locale]}</div>
-                        <div className="mt-0.5 text-[14px] font-semibold text-[#0F1B2E]">
+                        <div className="mt-2 text-sm text-slate-500">{fact.label[locale]}</div>
+                        <div className="mt-0.5 text-[15px] font-semibold text-[#0F1B2E]">
                           {fact.value}
                         </div>
                       </div>
@@ -743,7 +745,7 @@ export const TrekDetailPage: React.FC = () => {
                   className="flex items-start gap-2.5 rounded-md border border-slate-200/75 bg-[#F8FAFC] p-4"
                 >
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#D9381E]" />
-                  <span className="text-[15px] leading-relaxed text-[#0F1B2E]">{lt(hl)}</span>
+                  <span className="text-base leading-relaxed text-[#0F1B2E] sm:text-[17px]">{lt(hl)}</span>
                 </div>
               ))}
             </div>
@@ -759,18 +761,24 @@ export const TrekDetailPage: React.FC = () => {
                 <div className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
                   {locale === 'ja' ? '日別行程表' : 'Day-by-Day Trail Log'}
                 </div>
-                <h2
-                  className={`mt-1 text-2xl font-medium text-[#0F1B2E] sm:text-[28px] ${
-                    locale === 'ja' ? 'font-mincho' : 'font-serif'
-                  }`}
-                >
-                  {t('dossierItineraryTitle')}
-                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <h2
+                    className={`text-2xl font-medium text-[#0F1B2E] sm:text-[30px] ${
+                      locale === 'ja' ? 'font-mincho' : 'font-serif'
+                    }`}
+                  >
+                    {t('dossierItineraryTitle')}
+                  </h2>
+                  <span className="rounded-md border border-[#C69214]/35 bg-[#FDF8EC] px-2.5 py-0.5 text-xs font-semibold text-[#9A6B16] tabular-nums">
+                    {expedition.itinerary.length}{' '}
+                    {locale === 'ja' ? '日間' : 'days'}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={handleToggleExpandAll}
-                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-[13px] font-medium text-[#0F1B2E] transition-colors hover:bg-[#0E1729] hover:text-white"
+                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-4 py-2 text-sm font-medium text-[#0F1B2E] transition-colors hover:border-[#D9381E] hover:bg-[#D9381E] hover:text-white"
               >
                 {expandAllDays
                   ? locale === 'ja'
@@ -782,37 +790,54 @@ export const TrekDetailPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80">
+            <div className="space-y-2.5">
               {expedition.itinerary.map((day) => {
                 const isOpen = expandedDays.includes(day.day);
                 return (
-                  <div key={day.day}>
+                  <div
+                    key={day.day}
+                    className={`overflow-hidden rounded-lg border transition-all ${
+                      isOpen
+                        ? 'border-[#D9381E]/35 bg-white shadow-[0_8px_24px_rgba(15,27,46,0.06)]'
+                        : 'border-slate-200/85 bg-[#FAF9F6] hover:border-slate-300 hover:bg-white'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => toggleDay(day.day)}
-                      className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-slate-50/80"
+                      className="grid w-full grid-cols-12 items-center gap-3 px-4 py-3.5 text-left transition-colors sm:px-5"
                     >
-                      <div className="flex items-center gap-3.5">
-                        <span className="shrink-0 rounded-md bg-[#0E1729] px-2.5 py-1 text-[13px] font-semibold text-white tabular-nums">
+                      <div className="col-span-9 flex items-center gap-3.5 sm:col-span-8">
+                        <span className="shrink-0 rounded-md border border-[#D9381E]/30 bg-[#FDF2F0] px-2.5 py-1 text-[13px] font-bold text-[#D9381E] tabular-nums">
                           {day.timeSlot
                             ? day.timeSlot
                             : locale === 'ja'
                               ? `${day.day}日目`
                               : `Day ${String(day.day).padStart(2, '0')}`}
                         </span>
-                        <div>
-                          <div className="text-[15px] font-semibold text-[#0F1B2E]">
+                        <div className="min-w-0">
+                          <div className="truncate text-[15px] font-semibold text-[#0F1B2E] sm:text-base">
                             {lt(day.title)}
                           </div>
-                          <div className="text-[13px] text-slate-500">{lt(day.fromTo)}</div>
+                          {lt(day.fromTo) && lt(day.fromTo) !== lt(day.title) && (
+                            <div className="truncate text-[13px] text-slate-500">
+                              {lt(day.fromTo)}
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <span className="hidden text-[13px] font-medium text-slate-600 tabular-nums sm:inline">
-                          {day.sleepAltitudeM.toLocaleString()}m
+
+                      <div className="col-span-3 flex items-center justify-end gap-4 sm:col-span-4">
+                        <span className="hidden text-sm font-medium text-slate-600 tabular-nums sm:inline">
+                          {day.sleepAltitudeM > 0
+                            ? `${day.sleepAltitudeM.toLocaleString()}m`
+                            : '—'}
+                        </span>
+                        <span className="hidden border-l border-slate-200 pl-4 text-sm text-slate-500 sm:inline">
+                          {day.walkingHours || '—'}
                         </span>
                         <ChevronDown
-                          className={`h-4 w-4 text-slate-500 transition-transform ${
+                          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
                             isOpen ? 'rotate-180 text-[#D9381E]' : ''
                           }`}
                         />
@@ -820,50 +845,91 @@ export const TrekDetailPage: React.FC = () => {
                     </button>
 
                     {isOpen && (
-                      <div className="border-t border-slate-100 bg-[#F8FAFC] px-4 py-4">
-                        <div className="mb-3 grid grid-cols-2 gap-2 rounded-md border border-slate-200/80 bg-white p-3 text-[13px] sm:grid-cols-5">
-                          <div>
-                            <span className="text-slate-400">Time: </span>
-                            <span className="font-semibold text-[#0F1B2E]">
-                              {day.walkingHours}
+                      <div className="border-t border-slate-200/80 bg-white px-5 py-5">
+                        <div className="mb-5 grid grid-cols-2 gap-4 border-b border-slate-100 pb-5 sm:grid-cols-3 lg:grid-cols-5">
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                              <Mountain className="h-4 w-4" />
                             </span>
+                            <div>
+                              <div className="text-xs font-medium text-slate-500">
+                                {locale === 'ja' ? '最高標高' : 'Max Altitude'}
+                              </div>
+                              <div className="text-sm font-semibold text-[#0F1B2E] tabular-nums">
+                                {day.altitudeLabel ?? `${day.sleepAltitudeM.toLocaleString()}m`}
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Dist: </span>
-                            <span className="font-semibold text-[#0F1B2E] tabular-nums">
-                              {day.distanceLabel ?? `${day.distanceKm} km`}
+
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                              <Clock className="h-4 w-4" />
                             </span>
+                            <div>
+                              <div className="text-xs font-medium text-slate-500">
+                                {locale === 'ja' ? '所要時間' : 'Duration'}
+                              </div>
+                              <div className="text-sm font-semibold text-[#0F1B2E]">
+                                {day.walkingHours || '—'}
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Alt: </span>
-                            <span className="font-semibold text-[#D9381E] tabular-nums">
-                              {day.altitudeLabel ?? `${day.sleepAltitudeM.toLocaleString()}m`}
+
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                              <Utensils className="h-4 w-4" />
                             </span>
+                            <div>
+                              <div className="text-xs font-medium text-slate-500">
+                                {locale === 'ja' ? '食事' : 'Meals'}
+                              </div>
+                              <div className="text-sm font-semibold text-[#0F1B2E]">
+                                {day.meals ?? 'B·L·D'}
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Meals: </span>
-                            <span className="font-semibold text-[#0F1B2E]">
-                              {day.meals ?? 'B·L·D'}
+
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                              <Home className="h-4 w-4" />
                             </span>
+                            <div>
+                              <div className="text-xs font-medium text-slate-500">
+                                {locale === 'ja' ? '宿泊' : 'Accommodation'}
+                              </div>
+                              <div className="text-sm font-semibold text-[#0F1B2E]">
+                                {day.overnight ?? `${day.sleepAltitudeM.toLocaleString()}m`}
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-slate-400">Overnight: </span>
-                            <span className="font-semibold text-[#0F1B2E]">
-                              {day.overnight ?? `${day.sleepAltitudeM.toLocaleString()}m`}
+
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                              <Footprints className="h-4 w-4" />
                             </span>
+                            <div>
+                              <div className="text-xs font-medium text-slate-500">
+                                {locale === 'ja' ? '距離' : 'Distance'}
+                              </div>
+                              <div className="text-sm font-semibold text-[#0F1B2E] tabular-nums">
+                                {day.distanceLabel ?? `${day.distanceKm} km`}
+                              </div>
+                            </div>
                           </div>
                         </div>
-                        <p className="text-[15px] leading-relaxed text-slate-600">
+
+                        <p className="text-base leading-[1.8] text-slate-700 sm:text-[17px]">
                           {lt(day.summary)}
                         </p>
+
                         {day.subItems && day.subItems.length > 0 && (
-                          <ul className="mt-3 space-y-2 border-t border-slate-200/70 pt-3">
+                          <ul className="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
                             {day.subItems.map((sub, sIdx) => (
                               <li
                                 key={sIdx}
-                                className="flex items-start gap-2 text-[14px] leading-relaxed text-slate-700"
+                                className="flex items-start gap-2.5 text-[15px] leading-relaxed text-slate-700 sm:text-base"
                               >
-                                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9381E]" />
+                                <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9381E]" />
                                 <span>
                                   {sub.title !== 'Stop' && (
                                     <strong className="font-semibold text-[#0F1B2E]">
@@ -932,7 +998,7 @@ export const TrekDetailPage: React.FC = () => {
                 </h3>
                 <ul className="mt-4 space-y-2.5">
                   {expedition.includes.map((inc, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-[14px] text-slate-700">
+                    <li key={idx} className="flex items-start gap-2.5 text-[15px] leading-relaxed text-slate-700 sm:text-base">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                       <span>
                         {inc.title && inc.detail ? (
@@ -961,7 +1027,7 @@ export const TrekDetailPage: React.FC = () => {
                 </h3>
                 <ul className="mt-4 space-y-2.5">
                   {expedition.excludes.map((exc, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-[14px] text-slate-700">
+                    <li key={idx} className="flex items-start gap-2.5 text-[15px] leading-relaxed text-slate-700 sm:text-base">
                       <X className="mt-0.5 h-4 w-4 shrink-0 text-[#D9381E]" />
                       <span>
                         {exc.title && exc.detail ? (

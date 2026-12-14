@@ -25,6 +25,7 @@ import {
 import type { Expedition, JournalPostRecord } from '../types/api';
 import { mergeBlogTheme, type BlogThemeConfig } from '../types/blog';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
+import { BlogRichContent } from '../utils/blogContent';
 import { useDocumentHead } from '../utils/seo';
 
 interface DisplayBlogPost {
@@ -244,10 +245,7 @@ export const BlogPage: React.FC = () => {
     const relatedExp = activePost.relatedExpeditionSlug
       ? expeditions.find((e) => e.slug === activePost.relatedExpeditionSlug)
       : undefined;
-    const paragraphs = (locale === 'ja' ? activePost.bodyJa : activePost.bodyEn)
-      .split(/\n\n+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const rawArticleBody = locale === 'ja' ? activePost.bodyJa : activePost.bodyEn;
 
     return (
       <main
@@ -354,11 +352,7 @@ export const BlogPage: React.FC = () => {
             </EditableImageSlot>
 
             <div className="space-y-5 p-6 sm:p-10">
-              {paragraphs.map((para, idx) => (
-                <p key={idx} className="text-base leading-[1.85] opacity-90 sm:text-[17px]">
-                  {para}
-                </p>
-              ))}
+              <BlogRichContent rawBody={rawArticleBody} headingFontClass={headingFontClass} />
 
               {relatedExp && (
                 <div

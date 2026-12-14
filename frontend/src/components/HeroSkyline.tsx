@@ -16,6 +16,7 @@ import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 import type { Expedition } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { fromPrice } from '../utils/pricing';
+import { isTourExpedition } from '../utils/region';
 
 interface RouteIndexItem {
   slug: string;
@@ -24,7 +25,7 @@ interface RouteIndexItem {
   altitudeLabel: string;
 }
 
-const ROUTE_INDEX: RouteIndexItem[] = [
+const FALLBACK_ROUTE_INDEX: RouteIndexItem[] = [
   { slug: 'mardi-himal-ridge-machhapuchhre', label: 'Mardi Himal', altitudeM: 4500, altitudeLabel: '4,500m' },
   { slug: 'langtang-valley-tserko-ri', label: 'Tserko Ri', altitudeM: 4984, altitudeLabel: '4,984m' },
   { slug: 'manaslu-circuit-larkya-la', label: 'Larkya La', altitudeM: 5106, altitudeLabel: '5,106m' },
@@ -32,6 +33,15 @@ const ROUTE_INDEX: RouteIndexItem[] = [
   { slug: 'gokyo-lakes-cho-la-pass', label: 'Cho La', altitudeM: 5420, altitudeLabel: '5,420m' },
   { slug: 'everest-base-camp-kala-patthar', label: 'Kala Patthar', altitudeM: 5545, altitudeLabel: '5,545m' },
 ];
+
+function shortPeakLabel(exp: Expedition, locale: 'ja' | 'en'): string {
+  const raw = locale === 'ja' ? exp.title.ja : exp.title.en;
+  const cleaned = raw
+    .replace(/\s*(Trekking|Trek|Circuit|Expedition|Approach|with\s+.*|via\s+.*)$/i, '')
+    .trim();
+  if (cleaned.length <= 22) return cleaned || raw;
+  return `${cleaned.slice(0, 20).trim()}…`;
+}
 
 export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = ({
   sectionData,
@@ -47,8 +57,46 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
   const [selectedSlug, setSelectedSlug] = useState<string>('everest-base-camp-kala-patthar');
 
   useEffect(() => {
-    fetchExpeditions().then(setExpeditions);
+    fetchExpeditions().then((list) => {
+      setExpeditions(list);
+      if (list.length > 0) {
+        setSelectedSlug((prev) =>
+          list.some((e) => e.slug === prev) ? prev : list[0].slug,
+        );
+      }
+    });
   }, []);
+
+  const altimeterItems: RouteIndexItem[] = React.useMemo(() => {
+    const treksOnly = expeditions.filter((e) => !isTourExpedition(e) && e.maxAltitudeM > 0);
+    const pool = treksOnly.length > 0 ? treksOnly : expeditions.filter((e) => e.maxAltitudeM > 0);
+    if (pool.length === 0) return FALLBACK_ROUTE_INDEX;
+
+    const sorted = [...pool].sort((a, b) => a.maxAltitudeM - b.maxAltitudeM);
+    const picked: Expedition[] = [];
+    if (sorted.length <= 6) {
+      picked.push(...sorted);
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const idx = Math.round((i / 5) * (sorted.length - 1));
+        const candidate = sorted[idx];
+        if (candidate && !picked.some((p) => p.slug === candidate.slug)) {
+          picked.push(candidate);
+        }
+      }
+    }
+
+    return picked.map((exp) => ({
+      slug: exp.slug,
+      label: shortPeakLabel(exp, locale),
+      altitudeM: exp.maxAltitudeM,
+      altitudeLabel: `${exp.maxAltitudeM.toLocaleString()}m`,
+    }));
+  }, [expeditions, locale]);
+
+  const minAlt = Math.min(...altimeterItems.map((i) => i.altitudeM));
+  const maxAlt = Math.max(...altimeterItems.map((i) => i.altitudeM));
+  const altRange = Math.max(1, maxAlt - minAlt);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -331,12 +379,12 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-6 pb-8 sm:px-6 lg:px-8">
         <div className="no-scrollbar overflow-x-auto pt-4 pb-2">
           <div className="relative mx-auto min-w-[780px]">
-            {/* 6 Vertical Elevation Stems */}
+            {/* Vertical Elevation Stems */}
             <div className="relative flex h-[152px] items-end justify-between px-6 sm:px-10">
-              {ROUTE_INDEX.map((item) => {
-                const isSelected = item.slug === selectedSlug;
+              {altimeterItems.map((item) => {
+                const isSelected = item.slug === (activeTrek?.slug ?? selectedSlug);
                 const stemHeightPx = Math.round(
-                  44 + ((item.altitudeM - 4500) / (5545 - 4500)) * (96 - 44),
+                  44 + ((item.altitudeM - minAlt) / altRange) * (96 - 44),
                 );
                 return (
                   <button
@@ -404,11 +452,11 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
             <div className="relative mt-0">
               <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#C69214]/50 to-transparent" />
               <div className="mt-2 flex items-center justify-between px-2 text-xs font-medium text-slate-400/80 tabular-nums">
-                <span>4,500m</span>
+                <span>{minAlt.toLocaleString()}m</span>
                 <span className="tracking-[0.16em] text-slate-400/60">
                   {locale === 'ja' ? '標高スペクトル · HIMALAYAN ALTIMETER' : 'HIMALAYAN ALTIMETER SPECTRUM'}
                 </span>
-                <span>5,545m</span>
+                <span>{maxAlt.toLocaleString()}m</span>
               </div>
             </div>
           </div>

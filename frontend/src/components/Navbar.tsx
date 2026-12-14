@@ -91,13 +91,18 @@ export const Navbar: React.FC = () => {
           subtitle: regions.find((r) => r.id === g.id)?.altitudeRange ?? '',
         }));
 
+  const activityExpeditions = useMemo(
+    () => expeditions.filter((e) => e.navGroup === 'Activities'),
+    [expeditions],
+  );
+
   const tourExpeditions = useMemo(
-    () => expeditions.filter(isTourExpedition),
+    () => expeditions.filter((e) => e.navGroup === 'Tour' || (e.navGroup !== 'Activities' && isTourExpedition(e))),
     [expeditions],
   );
 
   const matchesMassif = (e: Expedition, massifId: string): boolean => {
-    if (isTourExpedition(e)) return false;
+    if (e.navGroup === 'Activities' || e.navGroup === 'Tour' || isTourExpedition(e)) return false;
     const eff = resolveEffectiveRegion(e);
     if (eff === massifId) return true;
     if (massifId === 'manaslu-mustang' && eff === 'manaslu') return true;
@@ -267,20 +272,20 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-[440px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-200/90 bg-white p-3 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="absolute left-0 top-full mt-3 w-[440px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] p-3 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
-                      <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 px-2 pb-2">
+                      <div className="mb-2.5 flex items-center justify-between border-b border-slate-200/80 px-2 pb-2">
                         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
                           {locale === 'ja' ? 'ネパール・ツアー一覧' : 'Nepal Tours & Flights'}
                         </span>
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                        <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
                           {tourExpeditions.length}
                         </span>
                       </div>
 
                       <div className="keshiki-scrollbar max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
                         {tourExpeditions.length === 0 ? (
-                          <div className="rounded-md bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                          <div className="rounded-md bg-[#FAFBFD] px-3 py-4 text-center text-xs text-slate-500">
                             {locale === 'ja'
                               ? 'ツアー情報は現在準備中です。'
                               : 'Tour dossiers are currently being prepared.'}
@@ -291,7 +296,7 @@ export const Navbar: React.FC = () => {
                               key={tour.id}
                               to={`/trek/${tour.slug}`}
                               onClick={() => setOpenMenu(null)}
-                              className="group/tour flex items-center justify-between rounded-md border border-slate-200/80 bg-white px-3.5 py-2.5 transition-all hover:border-[#D9381E]/40 hover:bg-[#FDF2F0]/50"
+                              className="group/tour flex items-center justify-between rounded-md border border-slate-200/90 bg-[#FAFBFD] px-3.5 py-2.5 transition-all hover:border-[#D9381E]/40 hover:bg-[#FDF2F0]/60"
                             >
                               <div className="min-w-0 pr-3">
                                 <div className="truncate text-sm font-semibold text-[#0F1B2E] group-hover/tour:text-[#D9381E]">
@@ -367,6 +372,24 @@ export const Navbar: React.FC = () => {
                           </div>
                         </button>
                       ))}
+                      {activityExpeditions.length > 0 && (
+                        <div className="mt-2 border-t border-white/10 pt-2">
+                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#C69214]">
+                            {locale === 'ja' ? 'アクティビティコース' : 'Activity Dossiers'}
+                          </div>
+                          {activityExpeditions.map((act) => (
+                            <Link
+                              key={act.id}
+                              to={`/trek/${act.slug}`}
+                              onClick={() => setOpenMenu(null)}
+                              className="flex items-center justify-between rounded-md px-3 py-2 text-[13px] text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                            >
+                              <span className="truncate pr-2">{lt(act.title)}</span>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#C69214]" />
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -479,16 +502,16 @@ export const Navbar: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18 }}
-                className="w-full overflow-hidden rounded-lg border border-slate-200/90 bg-white text-[#0F1B2E] shadow-[0_28px_64px_rgba(15,27,46,0.22)]"
+                className="w-full overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_28px_64px_rgba(15,27,46,0.24)]"
               >
-                <div className="grid max-h-[min(78vh,540px)] grid-cols-12 divide-x divide-slate-200/80">
+                <div className="grid max-h-[min(78vh,540px)] grid-cols-12 divide-x divide-slate-200/90">
                   {/* Column 1: Regions / Treks (Scrollable) */}
                   <div className="col-span-4 flex flex-col p-5 sm:p-6">
                     <div className="mb-3.5 flex items-center justify-between">
                       <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
                         {t('atlasRegions')}
                       </span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                      <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
                         {trekkingMassifs.length}
                       </span>
                     </div>
@@ -505,8 +528,8 @@ export const Navbar: React.FC = () => {
                             onClick={() => setActiveRegion(grp.id)}
                             className={`flex w-full items-center justify-between rounded-md border px-3.5 py-3 text-left transition-all duration-150 ${
                               active
-                                ? 'border-slate-200 border-l-2 border-l-[#D9381E] bg-[#F8FAFC] text-[#0F1B2E] shadow-sm'
-                                : 'border-transparent text-slate-700 hover:border-slate-200/70 hover:bg-slate-50'
+                                ? 'border-slate-300/80 border-l-2 border-l-[#D9381E] bg-[#FAFBFD] text-[#0F1B2E] shadow-sm'
+                                : 'border-transparent text-slate-700 hover:border-slate-200 hover:bg-[#FAFBFD]/70'
                             }`}
                           >
                             <div className="min-w-0 pr-2">
@@ -567,8 +590,8 @@ export const Navbar: React.FC = () => {
                               onMouseEnter={() => setPreviewTrek(trek)}
                               className={`group/route block rounded-md border p-3.5 transition-all duration-150 ${
                                 selected
-                                  ? 'border-[#D9381E]/45 bg-[#FDF2F0]/60 shadow-sm'
-                                  : 'border-slate-200/80 bg-white hover:translate-x-0.5 hover:border-slate-300 hover:bg-slate-50'
+                                  ? 'border-[#D9381E]/45 bg-[#FDF2F0]/80 shadow-sm'
+                                  : 'border-slate-200/90 bg-[#FAFBFD] hover:translate-x-0.5 hover:border-slate-300 hover:bg-white'
                               }`}
                             >
                               <div className="flex items-start justify-between gap-2">
@@ -614,7 +637,7 @@ export const Navbar: React.FC = () => {
 
                   {/* Column 3: Live Base Camp Preview */}
                   {previewTrek ? (
-                    <div className="col-span-4 flex flex-col justify-between bg-[#F8FAFC] p-5 sm:p-6">
+                    <div className="col-span-4 flex flex-col justify-between bg-[#EAECEF] p-5 sm:p-6">
                       <AnimatePresence mode="wait">
                         <motion.div
                           key={previewTrek.id}
@@ -675,7 +698,7 @@ export const Navbar: React.FC = () => {
                       </AnimatePresence>
                     </div>
                   ) : (
-                  <div className="col-span-4 flex flex-col justify-center bg-[#F8FAFC] p-6">
+                  <div className="col-span-4 flex flex-col justify-center bg-[#EAECEF] p-6">
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
                       {locale === 'ja' ? '遠征アーカイブ' : 'EXPEDITION ARCHIVE'}
                     </div>

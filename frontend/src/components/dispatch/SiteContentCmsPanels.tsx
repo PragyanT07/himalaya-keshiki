@@ -18,6 +18,7 @@ import type {
   SiteSectionRecord,
 } from '../../types/api';
 import { BlogThemeCustomizer } from './BlogThemeCustomizer';
+import { BlogRichEditor } from './BlogRichEditor';
 
 export const SiteSectionsEditor: React.FC<{
   sections: SiteSectionRecord[];
@@ -291,13 +292,11 @@ export const JournalManagerPanel: React.FC<{
             onChange={(e) => setExcerptEn(e.target.value)}
             className="w-full rounded border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
           />
-          <textarea
-            required
-            rows={4}
-            placeholder="Full Article Body (EN)"
+          <BlogRichEditor
             value={bodyEn}
-            onChange={(e) => setBodyEn(e.target.value)}
-            className="w-full rounded border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
+            onChange={setBodyEn}
+            placeholder="Write article content with headings, custom colors, quotes, and lists..."
+            rows={6}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <select
@@ -383,6 +382,7 @@ const JournalPostRow: React.FC<{
                 titleJa,
                 excerptEn,
                 bodyEn,
+                bodyJa: post.bodyJa === post.bodyEn ? bodyEn : post.bodyJa,
                 status,
               });
               onRefresh();
@@ -428,11 +428,11 @@ const JournalPostRow: React.FC<{
         onChange={(e) => setExcerptEn(e.target.value)}
         className="w-full rounded border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
       />
-      <textarea
-        rows={3}
+      <BlogRichEditor
         value={bodyEn}
-        onChange={(e) => setBodyEn(e.target.value)}
-        className="w-full rounded border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
+        onChange={setBodyEn}
+        placeholder="Edit article content, heading colors, quotes, and formatting..."
+        rows={5}
       />
     </div>
   );

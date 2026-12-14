@@ -5,6 +5,7 @@ import { useLocale } from '../context/LocaleContext';
 import { fetchJournalArticles, resolveMediaUrl } from '../services/api';
 import type { JournalArticle, JournalPostRecord } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
+import { BlogRichContent } from '../utils/blogContent';
 import { EditableImageSlot } from './EditableImageSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
@@ -320,16 +321,23 @@ export const TrekkingJournalSection: React.FC<{ cmsPosts?: JournalPostRecord[] }
                 {lt(activeArticle.title)}
               </h3>
 
-              <div className="mt-5 space-y-4 text-base leading-[1.7] text-slate-700">
-                {activeArticle.bodyEn || activeArticle.bodyJa
-                  ? (locale === 'ja'
-                      ? activeArticle.bodyJa || activeArticle.bodyEn || ''
-                      : activeArticle.bodyEn || activeArticle.bodyJa || ''
-                    )
-                      .split(/\n\s*\n/)
-                      .filter(Boolean)
-                      .map((para, i) => <p key={i}>{para}</p>)
-                  : activeGuide.paragraphs[locale].map((para, i) => <p key={i}>{para}</p>)}
+              <div className="mt-5">
+                {activeArticle.bodyEn || activeArticle.bodyJa ? (
+                  <BlogRichContent
+                    rawBody={
+                      locale === 'ja'
+                        ? activeArticle.bodyJa || activeArticle.bodyEn || ''
+                        : activeArticle.bodyEn || activeArticle.bodyJa || ''
+                    }
+                    headingFontClass={locale === 'ja' ? 'font-mincho' : 'font-serif'}
+                  />
+                ) : (
+                  <div className="space-y-4 text-base leading-[1.7] text-slate-700">
+                    {activeGuide.paragraphs[locale].map((para, i) => (
+                      <p key={i}>{para}</p>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 rounded-lg border border-slate-200/80 bg-[#F8FAFC] p-5">

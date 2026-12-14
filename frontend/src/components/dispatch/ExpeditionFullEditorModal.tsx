@@ -25,7 +25,19 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
   const [summaryEn, setSummaryEn] = useState(expedition?.overview.en ?? '');
   const [regionId, setRegionId] = useState<string>(expedition?.region ?? 'everest');
   const [category, setCategory] = useState(expedition?.category ?? 'trekking');
-  const [navGroup, setNavGroup] = useState(expedition?.navGroup ?? 'Trekking in Nepal');
+  const [navGroup, setNavGroup] = useState<'Trekking in Nepal' | 'Activities' | 'Tour'>(() => {
+    const ng = expedition?.navGroup ?? 'Trekking in Nepal';
+    if (ng === 'Activities') return 'Activities';
+    if (
+      ng === 'Tour' ||
+      expedition?.category === 'overland-jeep' ||
+      expedition?.category === 'mountain-flight' ||
+      expedition?.category === 'cultural-heritage'
+    ) {
+      return 'Tour';
+    }
+    return 'Trekking in Nepal';
+  });
   const [categories, setCategories] = useState<CatalogCategoryRecord[]>([]);
 
   useEffect(() => {
@@ -210,39 +222,115 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
                   className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600">
-                  Category / Massif (Dynamic PostgreSQL)
+              {/* 3-Way Section Placement: Trek vs Activities vs Tour */}
+              <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Section Placement (Navbar &amp; Admin Group)
                 </label>
-                <select
-                  value={regionId}
-                  onChange={(e) => {
-                    const nextSlug = e.target.value;
-                    setRegionId(nextSlug);
-                    const matched = categories.find((c) => c.slug === nextSlug);
-                    if (matched) {
-                      if (matched.groupType === 'activity-category') {
-                        setCategory(matched.slug);
-                        setNavGroup(matched.nameEn);
-                      } else {
-                        setCategory('trekking');
-                        setNavGroup('Trekking in Nepal');
-                      }
-                    }
-                  }}
-                  className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-medium"
-                >
-                  {categories.length === 0 ? (
-                    <option value={regionId}>{regionId}</option>
-                  ) : (
-                    categories.map((cat) => (
-                      <option key={cat.id} value={cat.slug}>
-                        {cat.nameEn} ({cat.nameJa}) —{' '}
-                        {cat.groupType === 'activity-category' ? 'Activity' : 'Trekking Massif'}
-                      </option>
-                    ))
-                  )}
-                </select>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'Trekking in Nepal', label: 'Trek', desc: 'Massifs & trekking routes' },
+                      { id: 'Activities', label: 'Activities', desc: 'Climbing & alpine skills' },
+                      { id: 'Tour', label: 'Tour', desc: 'Jeep, flight & cultural tours' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = navGroup === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setNavGroup(opt.id);
+                          if (opt.id === 'Trekking in Nepal') {
+                            setCategory('trekking');
+                          } else if (opt.id === 'Activities') {
+                            if (category === 'trekking') setCategory('peak-climbing');
+                          } else {
+                            if (category === 'trekking' || category === 'peak-climbing') {
+                              setCategory('overland-jeep');
+                            }
+                          }
+                        }}
+                        className={`rounded-md border px-3 py-2.5 text-left transition-all ${
+                          active
+                            ? 'border-[#D9381E] bg-[#FDF2F0] text-[#0F1B2E] shadow-sm'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className={`text-sm font-semibold ${active ? 'text-[#D9381E]' : ''}`}>
+                          {opt.label}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">{opt.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Conditional Sub-Classification: Massifs ONLY inside Treks */}
+                {navGroup === 'Trekking in Nepal' ? (
+                  <div className="mt-3">
+                    <label className="block text-xs font-medium text-slate-600">
+                      Trek Corridor / Massif (Only for Treks)
+                    </label>
+                    <select
+                      value={regionId}
+                      onChange={(e) => setRegionId(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium"
+                    >
+                      {categories.filter((c) => c.groupType === 'trekking-massif').length === 0 ? (
+                        <>
+                          <option value="everest">Everest / Khumbu</option>
+                          <option value="annapurna">Annapurna Trek</option>
+                          <option value="langtang">Langtang Valley</option>
+                          <option value="manaslu">Manaslu &amp; Mustang</option>
+                          <option value="kanchenjunga">Kanchenjunga &amp; Makalu</option>
+                          <option value="dhaulagiri">Dhaulagiri &amp; Dolpo</option>
+                        </>
+                      ) : (
+                        categories
+                          .filter((c) => c.groupType === 'trekking-massif')
+                          .map((cat) => (
+                            <option key={cat.id} value={cat.slug}>
+                              {cat.nameEn.replace(/\bMassif\b/gi, 'Trek')} ({cat.nameJa})
+                            </option>
+                          ))
+                      )}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="mt-3">
+                    <label className="block text-xs font-medium text-slate-600">
+                      {navGroup === 'Activities' ? 'Activity Type' : 'Tour Category'}
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium"
+                    >
+                      {navGroup === 'Activities' ? (
+                        <>
+                          <option value="peak-climbing">Peak Climbing (6,000m+)</option>
+                          <option value="teahouse-trekking">Teahouse Experience</option>
+                          <option value="alpine-expedition">Technical Alpine Ascent</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="overland-jeep">Overland &amp; 4WD Jeep Tour</option>
+                          <option value="mountain-flight">Scenic Mountain Flight / Helicopter</option>
+                          <option value="cultural-heritage">Cultural, Heritage &amp; Wildlife</option>
+                        </>
+                      )}
+                      {categories
+                        .filter((c) => c.groupType === 'activity-category')
+                        .map((cat) => (
+                          <option key={cat.id} value={cat.slug}>
+                            {cat.nameEn} ({cat.nameJa})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600">Status</label>
@@ -307,9 +395,11 @@ export const ExpeditionFullEditorModal: React.FC<ExpeditionFullEditorModalProps>
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600">Hero Image URL</label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Hero Image URL (or /uploads/... path)
+                </label>
                 <input
-                  type="url"
+                  type="text"
                   value={heroImage}
                   onChange={(e) => setHeroImage(e.target.value)}
                   className="mt-1 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
