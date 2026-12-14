@@ -113,9 +113,9 @@ jobs:
             cd ..
             pm2 reload himalaya-keshiki-backend || pm2 restart himalaya-keshiki-backend
 
-            echo "Running healthcheck on port 4010..."
+            echo "Running healthcheck on port 4000..."
             sleep 3
-            if curl -f -s http://127.0.0.1:4010/api/health | grep -q "connected"; then
+            if curl -f -s http://127.0.0.1:4000/api/health | grep -q "connected"; then
               echo "Health check PASSED! Himalaya Keshiki is live."
             else
               echo "Health check FAILED!"
