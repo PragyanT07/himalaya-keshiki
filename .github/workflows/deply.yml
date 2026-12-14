@@ -74,11 +74,13 @@ jobs:
     steps:
       - name: Deploy & Reload via SSH
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          GH_READ_TOKEN: ${{ secrets.GH_READ_TOKEN }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          script_stop: true
+          envs: GH_READ_TOKEN
           script: |
             set -e
 
@@ -90,8 +92,8 @@ jobs:
             cd ${{ secrets.VPS_APP_DIR }}
 
             echo "Pulling latest commits from origin/main..."
-            git fetch origin main
-            git reset --hard origin/main
+            git fetch https://x-access-token:${GH_READ_TOKEN}@github.com/PragyanT07/himalaya-keshiki.git main
+            git reset --hard FETCH_HEAD
 
             echo "Building Backend & Running Migrations..."
             cd backend
