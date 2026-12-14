@@ -53,6 +53,7 @@ import {
 import { isTourExpedition } from '../utils/region';
 import { DevBulkUploaderPanel } from '../components/dispatch/DevBulkUploaderPanel';
 import { ExpeditionFullEditorModal } from '../components/dispatch/ExpeditionFullEditorModal';
+import { LivePageEditorPanel } from '../components/dispatch/LivePageEditorPanel';
 import {
   HomeFaqManagerPanel,
   JournalManagerPanel,
@@ -75,6 +76,7 @@ import type {
 
 type ConsoleTab =
   | 'bulk-uploader'
+  | 'live-editor'
   | 'categories'
   | 'expeditions'
   | 'site-sections'
@@ -545,6 +547,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
             ...(isDevMode
               ? [{ id: 'bulk-uploader' as ConsoleTab, label: '0. Mass PDF Uploader', icon: UploadCloud }]
               : []),
+            { id: 'live-editor' as ConsoleTab, label: 'Edit Live Page', icon: Edit3 },
             { id: 'categories' as ConsoleTab, label: 'Categories & Treks', icon: Layers },
             { id: 'expeditions' as ConsoleTab, label: '1. Expeditions, Tours & Flights', icon: Calendar },
             { id: 'site-sections' as ConsoleTab, label: '2. Home Page & Global Sections', icon: Globe },
@@ -590,6 +593,17 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
         )}
 
         {/* Categories & Massifs Manager */}
+        {activeTab === 'live-editor' && (
+          <LivePageEditorPanel
+            expeditions={expeditions}
+            siteSections={siteSections}
+            categories={categories}
+            onRefreshExpeditions={async () => setExpeditions(await fetchDispatchExpeditions())}
+            onRefreshSections={async () => setSiteSections(await fetchDispatchSiteSections())}
+            onToast={showToast}
+          />
+        )}
+
         {activeTab === 'categories' && (
           <CategoriesCmsPanel
             categories={categories}

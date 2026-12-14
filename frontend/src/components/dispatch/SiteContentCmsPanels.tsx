@@ -17,7 +17,6 @@ import type {
   JournalPostRecord,
   SiteSectionRecord,
 } from '../../types/api';
-import { BlogThemeCustomizer } from './BlogThemeCustomizer';
 import { BlogRichEditor } from './BlogRichEditor';
 
 export const SiteSectionsEditor: React.FC<{
@@ -237,8 +236,6 @@ export const JournalManagerPanel: React.FC<{
 
   return (
     <div className="space-y-4">
-      <BlogThemeCustomizer posts={posts} onToast={onToast} />
-
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <h2 className="font-serif text-2xl font-medium text-[#0F1B2E]">
