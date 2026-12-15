@@ -174,15 +174,66 @@ export async function fetchPhotoAlbums(): Promise<PhotoAlbumItem[]> {
   return PHOTO_ALBUMS;
 }
 
+const LAST_GOOD_EXPEDITIONS_KEY = 'hk_last_good_expeditions_v1';
+let lastKnownExpeditions: Expedition[] | null = null;
+let inFlightExpeditions: Promise<Expedition[]> | null = null;
+let lastKnownSiteContent: SiteContentResponse | null = null;
+let inFlightSiteContent: Promise<SiteContentResponse | null> | null = null;
+
+export function invalidatePublicApiCache(): void {
+  inFlightExpeditions = null;
+  inFlightSiteContent = null;
+}
+
 export async function fetchExpeditions(regionFilter?: RegionId): Promise<Expedition[]> {
   if (API_BASE_URL) {
     const query = regionFilter ? `?regionId=${encodeURIComponent(regionFilter)}` : '';
-    try {
-      const list = await apiFetch<Expedition[]>(`/api/expeditions${query}`);
-      return Array.isArray(list) ? list : [];
-    } catch {
-      return [];
+    const runFetch = async (): Promise<Expedition[]> => {
+      try {
+        const list = await apiFetch<Expedition[]>(`/api/expeditions${query}`);
+        if (Array.isArray(list)) {
+          if (!regionFilter) {
+            lastKnownExpeditions = list;
+            try {
+              localStorage.setItem(LAST_GOOD_EXPEDITIONS_KEY, JSON.stringify(list));
+            } catch {
+              // ignore quota errors
+            }
+          }
+          return list;
+        }
+        return lastKnownExpeditions ?? [];
+      } catch {
+        if (lastKnownExpeditions && lastKnownExpeditions.length > 0) {
+          return regionFilter
+            ? lastKnownExpeditions.filter((e) => e.region === regionFilter)
+            : lastKnownExpeditions;
+        }
+        try {
+          const cached = localStorage.getItem(LAST_GOOD_EXPEDITIONS_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached) as Expedition[];
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              lastKnownExpeditions = parsed;
+              return regionFilter ? parsed.filter((e) => e.region === regionFilter) : parsed;
+            }
+          }
+        } catch {
+          // ignore parse errors
+        }
+        return [];
+      }
+    };
+
+    if (!regionFilter) {
+      if (!inFlightExpeditions) {
+        inFlightExpeditions = runFetch().finally(() => {
+          inFlightExpeditions = null;
+        });
+      }
+      return inFlightExpeditions;
     }
+    return runFetch();
   }
   await delay(SIMULATED_LATENCY_MS);
   const all = getStoredExpeditions();
@@ -365,11 +416,18 @@ export async function updateBookingStatus(
 
 export async function fetchSiteContent(): Promise<SiteContentResponse | null> {
   if (!API_BASE_URL) return null;
-  try {
-    return await apiFetch<SiteContentResponse>('/api/site-content');
-  } catch {
-    return null;
+  if (!inFlightSiteContent) {
+    inFlightSiteContent = apiFetch<SiteContentResponse>('/api/site-content')
+      .then((res) => {
+        if (res) lastKnownSiteContent = res;
+        return res;
+      })
+      .catch(() => lastKnownSiteContent)
+      .finally(() => {
+        inFlightSiteContent = null;
+      });
   }
+  return inFlightSiteContent;
 }
 
 export async function fetchDispatchExpeditions(): Promise<Expedition[]> {
@@ -736,15 +794,48 @@ export interface UploadedMediaFile {
   originalName: string;
 }
 
+async function compressImageForUpload(file: File, maxWidth: number): Promise<File> {
+  if (file.size <= 3 * 1024 * 1024 || !file.type.startsWith('image/')) {
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/webp', 0.92),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    const cleanName = file.name.replace(/\.[^/.]+$/, '') + '.webp';
+    return new File([blob], cleanName, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadMediaFiles(
   files: File[],
   slotKind: 'hero' | 'gallery' | 'card' | 'avatar' = 'gallery',
 ): Promise<{ files: UploadedMediaFile[]; url: string }> {
   const token = getAnyOperatorToken();
   if (!token) throw new Error('Operator authentication required');
+  const maxWidth = slotKind === 'card' || slotKind === 'avatar' ? 1600 : 2400;
+  const prepared = await Promise.all(files.map((f) => compressImageForUpload(f, maxWidth)));
   const formData = new FormData();
   formData.append('slotKind', slotKind);
-  for (const file of files) {
+  for (const file of prepared) {
     formData.append('files', file);
   }
   const res = await fetch(`${API_BASE_URL}/api/media/upload`, {

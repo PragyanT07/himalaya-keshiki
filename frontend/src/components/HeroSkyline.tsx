@@ -120,11 +120,11 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
               src={resolveMediaUrl(backdropUrl)}
               alt={activeTrek ? lt(activeTrek.title) : 'Himalaya Keshiki'}
               onError={handleImageError}
-              initial={{ opacity: 0.55 }}
-              animate={{ opacity: 0.85 }}
-              exit={{ opacity: 0.45 }}
+              initial={{ opacity: 0.6 }}
+              animate={{ opacity: 0.92 }}
+              exit={{ opacity: 0.5 }}
               transition={{ duration: 0.65, ease: 'easeOut' }}
-              className="h-full w-full scale-105 object-cover"
+              className="h-full w-full object-cover"
             />
           </AnimatePresence>
         ) : (
@@ -134,7 +134,7 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(110deg, rgba(10, 18, 34, 0.84) 0%, rgba(14, 25, 46, 0.48) 50%, rgba(10, 18, 34, 0.72) 100%)',
+              'linear-gradient(110deg, rgba(10, 18, 34, 0.72) 0%, rgba(14, 25, 46, 0.34) 50%, rgba(10, 18, 34, 0.60) 100%)',
           }}
         />
       </motion.div>

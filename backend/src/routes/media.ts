@@ -9,6 +9,9 @@ import { prisma } from '../lib/prisma';
 import { requireAnyOperator } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
 
+sharp.cache(false);
+sharp.concurrency(1);
+
 const UPLOADS_ROOT = path.resolve(process.cwd(), 'uploads');
 fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
 
@@ -143,7 +146,7 @@ mediaRouter.post('/upload', requireAnyOperator, (req, res) => {
     }
 
     const slotKind = String(req.body?.slotKind ?? req.query?.slotKind ?? 'gallery');
-    const maxWidth = slotKind === 'card' || slotKind === 'avatar' ? 1200 : 2000;
+    const maxWidth = slotKind === 'card' || slotKind === 'avatar' ? 1600 : 2400;
 
     const now = new Date();
     const yyyyMm = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -172,7 +175,7 @@ mediaRouter.post('/upload', requireAnyOperator, (req, res) => {
         const info = await sharp(file.buffer)
           .rotate()
           .resize({ width: maxWidth, withoutEnlargement: true })
-          .webp({ quality: 84 })
+          .webp({ quality: 92, smartSubsample: false })
           .toFile(outPath);
 
         uploaded.push({
@@ -316,10 +319,10 @@ mediaRouter.patch(
         where: { id: exp.id },
         data: { heroImage: nextUrl },
       });
-      if (prevUrl !== nextUrl) {
-        await unlinkIfUnused(prevUrl);
-      }
       res.json({ ok: true, heroImage: updated.heroImage });
+      if (prevUrl !== nextUrl && prevUrl.startsWith('/uploads/')) {
+        void unlinkIfUnused(prevUrl).catch(() => {});
+      }
       return;
     }
 
