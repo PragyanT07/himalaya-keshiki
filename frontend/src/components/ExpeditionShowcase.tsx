@@ -550,51 +550,40 @@ export const ExpeditionShowcase: React.FC = () => {
                 </button>
               </div>
 
-              {/* Center: Interactive Thumbnail & Title Filmstrip */}
-              <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1">
-                {filtered.map((exp, idx) => {
-                  const isActive = idx === safeIndex;
-                  return (
-                    <button
-                      key={exp.id}
-                      type="button"
-                      onClick={() => setActiveSlideIndex(idx)}
-                      className={`relative flex shrink-0 items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors ${
-                        isActive
-                          ? 'border-slate-300 bg-white shadow-sm'
-                          : 'border-slate-200/70 bg-white/70 opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      {isCustomPhotoUrl(exp.heroImage) ? (
-                        <img
-                          src={resolveMediaUrl(exp.heroImage)}
-                          alt={lt(exp.title)}
-                          onError={handleImageError}
-                          className="h-9 w-12 shrink-0 rounded object-cover"
-                        />
-                      ) : (
-                        <div className="h-9 w-12 shrink-0 overflow-hidden rounded border border-slate-200">
-                          <PhotoPlaceholderFrame compact />
-                        </div>
-                      )}
-                      <div className="min-w-0 max-w-[140px]">
-                        <div className="text-[12px] font-semibold text-[#9A6B16] tabular-nums">
-                          {String(idx + 1).padStart(2, '0')} · {exp.maxAltitudeM.toLocaleString()}m
-                        </div>
-                        <div className="truncate text-[13px] font-medium text-[#0F1B2E]">
-                          {lt(exp.title)}
-                        </div>
-                      </div>
-                      {isActive && (
-                        <motion.span
-                          layoutId="showcase-presentation-pill"
-                          transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-                          className="absolute inset-x-1 bottom-0 h-[2.5px] rounded-full bg-[#D9381E]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+              {/* Center: Interactive Expedition Scrub Slider */}
+              <div className="flex min-w-0 flex-1 items-center gap-4 rounded-md border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+                <div className="shrink-0 text-xs font-semibold text-[#D9381E] tabular-nums">
+                  {String(safeIndex + 1).padStart(2, '0')} / {String(filtered.length).padStart(2, '0')}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, filtered.length - 1)}
+                    step={1}
+                    value={safeIndex}
+                    disabled={filtered.length <= 1}
+                    aria-label={locale === 'ja' ? '遠征スライドを切り替え' : 'Switch expedition slide'}
+                    onChange={(e) => setActiveSlideIndex(Number(e.target.value))}
+                    style={{
+                      background:
+                        filtered.length > 1
+                          ? `linear-gradient(to right, #D9381E ${(safeIndex / (filtered.length - 1)) * 100}%, #E2E8F0 ${(safeIndex / (filtered.length - 1)) * 100}%)`
+                          : '#E2E8F0',
+                    }}
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-[#D9381E] disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+                {activeExp && (
+                  <div className="hidden min-w-0 max-w-[200px] items-center gap-2 text-xs sm:flex">
+                    <span className="truncate font-medium text-[#0F1B2E]">
+                      {lt(activeExp.title)}
+                    </span>
+                    <span className="shrink-0 font-semibold text-[#9A6B16] tabular-nums">
+                      {activeExp.maxAltitudeM.toLocaleString()}m
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Right: Toggle to Grid View */}

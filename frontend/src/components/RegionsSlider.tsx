@@ -143,7 +143,11 @@ export const RegionsSlider: React.FC = () => {
         <div className="flex flex-col justify-between gap-6 border-b border-slate-200/80 pb-8 sm:flex-row sm:items-end">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D9381E]">
-              {t('regionsEyebrow')}
+              {locale === 'ja'
+                ? `ヒマラヤ ${cards.length} 山域`
+                : `${
+                    (['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE'][cards.length] ?? String(cards.length))
+                  } HIMALAYAN CORRIDOR${cards.length === 1 ? '' : 'S'}`}
             </div>
             <h2
               className={`mt-2 font-medium text-[#0F1B2E] ${
@@ -151,7 +155,9 @@ export const RegionsSlider: React.FC = () => {
               }`}
               style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.25rem)' }}
             >
-              {t('regionsTitle')}
+              {locale === 'ja'
+                ? `ネパール ${cards.length} 大トレッキング山域を巡る`
+                : `Explore All ${cards.length} Trekking Region${cards.length === 1 ? '' : 's'}`}
             </h2>
             <p className="mt-2 max-w-2xl text-base leading-[1.65] text-slate-600">{t('regionsSubtitle')}</p>
           </div>

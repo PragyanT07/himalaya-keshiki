@@ -400,7 +400,7 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 grid w-[760px] max-w-[calc(100vw-2rem)] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="fixed inset-x-4 top-[76px] z-50 mx-auto grid max-w-[760px] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
                       <div className="col-span-7 border-r border-slate-200/80 p-4">
                         <div className="mb-2.5 flex items-center justify-between border-b border-slate-200/80 px-2 pb-2">
@@ -511,7 +511,7 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 grid w-[760px] max-w-[calc(100vw-2rem)] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="fixed inset-x-4 top-[76px] z-50 mx-auto grid max-w-[760px] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
                       <div className="col-span-7 border-r border-slate-200/80 p-4">
                         <div className="keshiki-scrollbar max-h-[360px] space-y-2 overflow-y-auto pr-1">

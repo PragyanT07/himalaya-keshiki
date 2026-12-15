@@ -3,15 +3,11 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
-  Compass,
   MessageCircle,
-  ShieldCheck,
-  Star,
 } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, resolveMediaUrl } from '../services/api';
 import { EditableImageSlot } from './EditableImageSlot';
-import { EditableTextSlot } from './EditableTextSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 import type { Expedition } from '../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
@@ -46,7 +42,7 @@ function shortPeakLabel(exp: Expedition, locale: 'ja' | 'en'): string {
 export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = ({
   sectionData,
 }) => {
-  const { locale, lt, formatPrice, t } = useLocale();
+  const { locale, lt, formatPrice } = useLocale();
   const cmsStr = (key: string, fallback: string) =>
     typeof sectionData?.[key] === 'string' && (sectionData[key] as string).trim()
       ? (sectionData[key] as string)
@@ -145,7 +141,7 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
 
       {/* Main Editorial Stage (z-30) */}
       <div className="relative z-30 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-4 py-4 sm:px-8 lg:grid-cols-12 lg:py-6">
-        {/* Left: Literary Headline + Framed Tategaki + Custom Popover Search Console */}
+        {/* Left: Simple Active Expedition Keywords & Title */}
         <div className="flex items-start gap-6 lg:col-span-7">
           {/* Framed Vertical Tategaki Calligraphy */}
           <motion.div
@@ -162,110 +158,50 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
             </p>
           </motion.div>
 
-          <div className="w-full max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/16 bg-[#0A1222]/55 px-3 py-1 text-xs text-slate-100 backdrop-blur-md">
-                <Compass className="h-3.5 w-3.5 text-[#E6B85C]" />
-                <span>{cmsStr('badgeLocation', 'Thamel, Kathmandu')}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/16 bg-[#0A1222]/55 px-3 py-1 text-xs text-slate-100 backdrop-blur-md">
-                <Star className="h-3.5 w-3.5 fill-[#E6B85C] text-[#E6B85C]" />
-                <span>{cmsStr('badgeRating', '4.95 Verified Rating')}</span>
-              </span>
-            </div>
+          <div className="w-full max-w-2xl">
+            <AnimatePresence mode="wait">
+              {activeTrek ? (
+                <motion.div
+                  key={activeTrek.slug}
+                  initial={{ opacity: 0.45, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0.45, y: -6 }}
+                  transition={{ duration: 0.24, ease: 'easeOut' }}
+                >
+                  <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E6B85C] tabular-nums">
+                    {activeTrek.region.replace(/-/g, ' ')} · {activeTrek.maxAltitudeM.toLocaleString()}M ·{' '}
+                    {activeTrek.durationDays} {locale === 'ja' ? '日間' : 'DAYS'}
+                  </div>
 
-            <EditableTextSlot
-              label="Hero Headline & Subtitle"
-              sectionKey="hero"
-              existingData={sectionData}
-              fields={[
-                { key: 'headlineEnLine1', label: 'Headline Line 1 (EN)', value: cmsStr('headlineEnLine1', 'In Reverence') },
-                { key: 'headlineEnLine2', label: 'Headline Line 2 (EN)', value: cmsStr('headlineEnLine2', 'of High Silence.') },
-                { key: 'subtitleEn', label: 'Subtitle (EN)', value: cmsStr('subtitleEn', t('heroSubtitle')), multiline: true },
-                { key: 'headlineJaLine1', label: 'Headline Line 1 (JA)', value: cmsStr('headlineJaLine1', '神々の座へ、') },
-                { key: 'headlineJaLine2', label: 'Headline Line 2 (JA)', value: cmsStr('headlineJaLine2', '静謐なる歩みを。') },
-                { key: 'subtitleJa', label: 'Subtitle (JA)', value: cmsStr('subtitleJa', t('heroSubtitle')), multiline: true },
-              ]}
-            >
-              <h1
-                className={`mt-5 leading-[1.08] tracking-tight text-[#F8FAFC] ${
-                  locale === 'ja' ? 'font-mincho font-semibold' : 'font-serif font-medium'
-                }`}
-                style={{ fontSize: 'clamp(2.5rem, 4.9vw, 4.5rem)' }}
-              >
-                {locale === 'ja' ? (
-                  <>
-                    {cmsStr('headlineJaLine1', '神々の座へ、')}
-                    <br />
-                    <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text text-transparent">
-                      {cmsStr('headlineJaLine2', '静謐なる歩みを。')}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    {cmsStr('headlineEnLine1', 'In Reverence')}
-                    <br />
-                    <span className="bg-gradient-to-r from-[#F5D076] via-[#E6B85C] to-[#C69214] bg-clip-text italic text-transparent">
-                      {cmsStr('headlineEnLine2', 'of High Silence.')}
-                    </span>
-                  </>
-                )}
-              </h1>
+                  <h1
+                    className={`mt-3 font-bold leading-[1.1] tracking-tight text-[#F8FAFC] ${
+                      locale === 'ja' ? 'font-mincho' : 'font-sans'
+                    }`}
+                    style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.9rem)' }}
+                  >
+                    {lt(activeTrek.title)}
+                  </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-100/90 sm:text-base">
-                {locale === 'ja'
-                  ? cmsStr('subtitleJa', t('heroSubtitle'))
-                  : cmsStr('subtitleEn', t('heroSubtitle'))}
-              </p>
-            </EditableTextSlot>
-
-            {/* Editorial Action Strip */}
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById('expeditions')?.scrollIntoView({ behavior: 'smooth' })
-                }
-                className="inline-flex items-center gap-2.5 rounded-md bg-[#D9381E] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(217,56,30,0.34)] transition-all hover:bg-[#B91C1C]"
-              >
-                <span>
-                  {locale === 'ja' ? '2027年 遠征ルートを見る' : 'Explore 2027 Expeditions'}
-                </span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-
-              <a
-                href="https://wa.me/9779851184920"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/[0.06] px-5 py-3.5 text-sm font-medium text-slate-100 backdrop-blur-md transition-colors hover:border-[#25D366]/60 hover:bg-white/[0.12]"
-              >
-                <MessageCircle className="h-4 w-4 text-[#25D366]" />
-                <span>
-                  {locale === 'ja'
-                    ? 'WhatsApp · 24時間シェルパ相談'
-                    : 'WhatsApp · 24/7 Sherpa Desk'}
-                </span>
-              </a>
-
-              {expeditions.length > 0 && (
-                <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-[#0B1322]/55 px-3.5 py-2 text-xs font-medium text-slate-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E6B85C]" />
-                  {locale === 'ja'
-                    ? `厳選 ${expeditions.length} ルート公開中`
-                    : `${expeditions.length} Curated Routes`}
-                </span>
+                  <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-100/90 sm:text-lg">
+                    {lt(activeTrek.subtitle)}
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.div key="hero-empty">
+                  <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E6B85C]">
+                    {locale === 'ja' ? 'ヒマラヤ景色' : 'HIMALAYA KESHIKI'}
+                  </div>
+                  <h1
+                    className={`mt-3 font-bold leading-[1.1] tracking-tight text-[#F8FAFC] ${
+                      locale === 'ja' ? 'font-mincho' : 'font-sans'
+                    }`}
+                    style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.9rem)' }}
+                  >
+                    {locale === 'ja' ? 'ヒマラヤ遠征案内' : 'Himalayan Expeditions'}
+                  </h1>
+                </motion.div>
               )}
-            </div>
-
-            <div className="mt-5 flex items-center gap-2 text-[13px] text-slate-200/90">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#E6B85C]" />
-              <span>
-                {locale === 'ja'
-                  ? '朝夕SpO2測定 · 1:4 NMA公認ガイド · 荷量20kg遵守'
-                  : 'Twice-daily SpO2 · 1:4 NMA Sherpa ratio · 20kg porter cap'}
-              </span>
-            </div>
+            </AnimatePresence>
           </div>
         </div>
 
@@ -339,13 +275,25 @@ export const HeroSkyline: React.FC<{ sectionData?: Record<string, unknown> }> = 
                   {lt(activeTrek.subtitle)}
                 </p>
 
-                <Link
-                  to={`/trek/${activeTrek.slug}`}
-                  className="mt-4 flex w-full items-center justify-between rounded-md bg-[#D9381E] px-4 py-3 text-sm font-semibold text-[#F8FAFC] shadow-[0_8px_20px_rgba(217,56,30,0.28)] transition-colors hover:bg-[#B91C1C]"
-                >
-                  <span>{locale === 'ja' ? '遠征を見る' : 'Explore Expedition'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                  <Link
+                    to={`/trek/${activeTrek.slug}`}
+                    className="flex flex-1 items-center justify-between rounded-md bg-[#D9381E] px-4 py-3 text-sm font-semibold text-[#F8FAFC] shadow-[0_8px_20px_rgba(217,56,30,0.28)] transition-colors hover:bg-[#B91C1C]"
+                  >
+                    <span>{locale === 'ja' ? '遠征を見る' : 'Explore Expedition'}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+
+                  <a
+                    href="https://wa.me/9779851184920"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#15803D]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
               </div>
             </motion.div>
           </AnimatePresence>
