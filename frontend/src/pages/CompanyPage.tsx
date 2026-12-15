@@ -1,0 +1,198 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, Check, ChevronRight, Home } from 'lucide-react';
+import { EditableTextSlot } from '../components/EditableTextSlot';
+import { useLocale } from '../context/LocaleContext';
+import { COMPANY_PAGES } from '../data/companyPagesData';
+import { fetchSiteContent } from '../services/api';
+import { useDocumentHead } from '../utils/seo';
+
+export const CompanyPage: React.FC = () => {
+  const { slug } = useParams<{ slug?: string }>();
+  const { locale, lt } = useLocale();
+
+  const page = COMPANY_PAGES.find((p) => p.slug === slug) ?? COMPANY_PAGES[0];
+  const sectionKey = `company_${page.slug}`;
+
+  const [sectionData, setSectionData] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    fetchSiteContent()
+      .then((res) => {
+        const found = res?.sections?.[sectionKey];
+        setSectionData(found && typeof found === 'object' ? found : {});
+      })
+      .catch(() => setSectionData({}));
+
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ key: string; data: Record<string, unknown> }>).detail;
+      if (detail?.key === sectionKey && detail.data) {
+        setSectionData(detail.data);
+      }
+    };
+    window.addEventListener('hk-site-content-updated', onUpdated);
+    return () => window.removeEventListener('hk-site-content-updated', onUpdated);
+  }, [sectionKey]);
+
+  const cmsStr = (key: string, fallback: string) =>
+    typeof sectionData[key] === 'string' && (sectionData[key] as string).trim()
+      ? (sectionData[key] as string)
+      : fallback;
+
+  const displayTitle =
+    locale === 'ja' ? cmsStr('titleJa', page.title.ja) : cmsStr('titleEn', page.title.en);
+  const displaySubtitle =
+    locale === 'ja' ? cmsStr('subtitleJa', page.subtitle.ja) : cmsStr('subtitleEn', page.subtitle.en);
+  const displayEyebrow =
+    locale === 'ja' ? cmsStr('eyebrowJa', page.eyebrow.ja) : cmsStr('eyebrowEn', page.eyebrow.en);
+
+  useDocumentHead(`${displayTitle} | Himalaya Keshiki`, displaySubtitle);
+
+  return (
+    <main className="min-h-screen bg-[#F8FAFC] pb-24 text-[#0F1B2E]">
+      {/* Dark Alpine Header */}
+      <section className="bg-[#0E1729] py-14 text-white sm:py-20">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <Link to="/" className="inline-flex items-center gap-1 hover:text-[#E6B85C]">
+              <Home className="h-3.5 w-3.5" />
+              <span>{locale === 'ja' ? 'ホーム' : 'Home'}</span>
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+            <span className="text-slate-400">{locale === 'ja' ? '案内所について' : 'Company'}</span>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+            <span className="text-[#E6B85C]">{lt(page.navTitle)}</span>
+          </div>
+
+          <EditableTextSlot
+            label={`Company Page · ${page.navTitle.en}`}
+            sectionKey={sectionKey}
+            existingData={sectionData}
+            fields={[
+              { key: 'eyebrowEn', label: 'Eyebrow (EN)', value: cmsStr('eyebrowEn', page.eyebrow.en) },
+              { key: 'titleEn', label: 'Title (EN)', value: cmsStr('titleEn', page.title.en) },
+              { key: 'subtitleEn', label: 'Subtitle (EN)', value: cmsStr('subtitleEn', page.subtitle.en), multiline: true },
+              { key: 'eyebrowJa', label: 'Eyebrow (JA)', value: cmsStr('eyebrowJa', page.eyebrow.ja) },
+              { key: 'titleJa', label: 'Title (JA)', value: cmsStr('titleJa', page.title.ja) },
+              { key: 'subtitleJa', label: 'Subtitle (JA)', value: cmsStr('subtitleJa', page.subtitle.ja), multiline: true },
+            ]}
+          >
+            <div className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#E6B85C]">
+              {displayEyebrow}
+            </div>
+            <h1
+              className={`mt-2 max-w-4xl font-medium leading-[1.15] text-white ${
+                locale === 'ja' ? 'font-mincho' : 'font-serif'
+              }`}
+              style={{ fontSize: 'clamp(2.15rem, 4.2vw, 3.6rem)' }}
+            >
+              {displayTitle}
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-200/90 sm:text-[17px]">
+              {displaySubtitle}
+            </p>
+          </EditableTextSlot>
+        </div>
+      </section>
+
+      {/* Main Content + Directory Sidebar */}
+      <div className="mx-auto mt-10 grid max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-8 lg:grid-cols-12">
+        {/* Editorial Content */}
+        <article className="space-y-8 lg:col-span-8">
+          {page.sections.map((sec, idx) => (
+            <section
+              key={idx}
+              className="rounded-lg border border-slate-200/85 bg-white p-7 shadow-[0_4px_20px_rgba(15,27,46,0.04)] sm:p-10"
+            >
+              <h2
+                className={`text-2xl font-medium text-[#0F1B2E] sm:text-3xl ${
+                  locale === 'ja' ? 'font-mincho' : 'font-serif'
+                }`}
+              >
+                {lt(sec.heading)}
+              </h2>
+              <div className="mt-4 space-y-4 text-base leading-[1.8] text-slate-700 sm:text-[17px]">
+                {sec.paragraphs[locale].map((para, pIdx) => (
+                  <p key={pIdx}>{para}</p>
+                ))}
+              </div>
+              {sec.bullets && sec.bullets[locale].length > 0 && (
+                <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6">
+                  {sec.bullets[locale].map((b, bIdx) => (
+                    <li
+                      key={bIdx}
+                      className="flex items-start gap-3 text-base leading-relaxed text-[#0F1B2E]"
+                    >
+                      <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FDF2F0] text-[#D9381E]">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+
+          {page.ctaTo && page.ctaLabel && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200/85 bg-white p-6 shadow-sm">
+              <div className="text-base font-medium text-[#0F1B2E]">
+                {locale === 'ja'
+                  ? 'ヒマラヤ景色タメル案内所 · 24時間対応'
+                  : 'Himalaya Keshiki Thamel Dispatch · Kathmandu'}
+              </div>
+              {page.ctaTo.startsWith('http') ? (
+                <a
+                  href={page.ctaTo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#16A34A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#15803D]"
+                >
+                  <span>{lt(page.ctaLabel)}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+              ) : (
+                <Link
+                  to={page.ctaTo}
+                  className="inline-flex items-center gap-2 rounded-md bg-[#D9381E] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#B91C1C]"
+                >
+                  <span>{lt(page.ctaLabel)}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+          )}
+        </article>
+
+        {/* Company Directory Sidebar */}
+        <aside className="lg:col-span-4">
+          <div className="sticky top-24 rounded-lg border border-slate-200/90 bg-white p-5 shadow-[0_4px_20px_rgba(15,27,46,0.04)]">
+            <div className="mb-3 border-b border-slate-100 pb-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+              {locale === 'ja' ? '案内所・規約メニュー' : 'Company Directory'}
+            </div>
+            <nav className="space-y-1">
+              {COMPANY_PAGES.map((item) => {
+                const active = item.slug === page.slug;
+                return (
+                  <Link
+                    key={item.slug}
+                    to={`/company/${item.slug}`}
+                    className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-[#FDF2F0] font-semibold text-[#D9381E]'
+                        : 'text-slate-700 hover:bg-[#F8FAFC] hover:text-[#0F1B2E]'
+                    }`}
+                  >
+                    <span>{lt(item.navTitle)}</span>
+                    <ChevronRight className={`h-4 w-4 ${active ? 'text-[#D9381E]' : 'text-slate-400'}`} />
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+};

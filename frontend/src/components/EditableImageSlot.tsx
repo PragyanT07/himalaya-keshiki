@@ -34,9 +34,9 @@ export const EditableImageSlot: React.FC<EditableImageSlotProps> = ({
     : 'Change Photo';
 
   return (
-    <div className={`relative group/slot h-full w-full ${className}`}>
+    <div className={`relative group/slot w-full ${className}`}>
       {children}
-      <div className="pointer-events-none absolute inset-0 z-30 rounded-[inherit] ring-2 ring-inset ring-[#D9381E]/70 transition-all group-hover/slot:ring-[#E6B85C]" />
+      <div className="pointer-events-none absolute inset-0 z-[5] rounded-[inherit] ring-2 ring-inset ring-[#D9381E]/70 transition-all group-hover/slot:ring-[#E6B85C]" />
       <button
         type="button"
         onClick={(e) => {

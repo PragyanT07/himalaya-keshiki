@@ -4,10 +4,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronDown,
+  ChevronRight,
   Menu,
   Search,
   X,
 } from 'lucide-react';
+import { COMPANY_PAGES } from '../data/companyPagesData';
 import { useLocale } from '../context/LocaleContext';
 import { fetchCategories, fetchExpeditions, fetchRegions, resolveMediaUrl } from '../services/api';
 import type { CatalogCategoryRecord, Expedition, RegionMeta } from '../types/api';
@@ -221,25 +223,6 @@ export const Navbar: React.FC = () => {
         if (target) navigate(target);
         else handleAnchorJump('expeditions');
       },
-    },
-  ];
-
-  const companyItems = [
-    {
-      title: { ja: 'ヒマラヤ景色について', en: 'About Himalaya Keshiki' },
-      action: () => handleAnchorJump('about-khumbu'),
-    },
-    {
-      title: { ja: 'NMA公認シェルパ・リーダー陣', en: 'Our Sherpa Leaders' },
-      action: () => navigate('/trek/everest-base-camp-kala-patthar#guide-dossier'),
-    },
-    {
-      title: { ja: '遠征写真アルバム', en: 'Expedition Photo Albums' },
-      action: () => handleAnchorJump('photo-albums'),
-    },
-    {
-      title: { ja: '踏破者レビュー (4.95/5)', en: 'Traveler Reviews (4.95/5)' },
-      action: () => handleAnchorJump('trekker-stories'),
     },
   ];
 
@@ -509,20 +492,18 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-64 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] p-2 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="keshiki-scrollbar absolute left-0 top-full mt-3 max-h-[calc(100vh-100px)] w-72 overflow-y-auto rounded-xl border border-slate-300/80 bg-[#F3F4F6] p-2 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
-                      {companyItems.map((item, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            setOpenMenu(null);
-                            item.action();
-                          }}
-                          className="block w-full rounded-md px-3 py-2.5 text-left text-[13px] font-medium text-[#0F1B2E] transition-colors hover:bg-[#FAFBFD] hover:text-[#D9381E]"
+                      {COMPANY_PAGES.map((item) => (
+                        <Link
+                          key={item.slug}
+                          to={`/company/${item.slug}`}
+                          onClick={() => setOpenMenu(null)}
+                          className="group/cmp flex items-center justify-between rounded-lg px-3.5 py-2.5 text-left text-[14px] font-medium text-[#0F1B2E] transition-colors hover:bg-[#FAFBFD] hover:text-[#D9381E]"
                         >
-                          {lt(item.title)}
-                        </button>
+                          <span>{lt(item.navTitle)}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover/cmp:translate-x-0.5 group-hover/cmp:text-[#D9381E]" />
+                        </Link>
                       ))}
                     </motion.div>
                   )}
@@ -1181,15 +1162,28 @@ export const Navbar: React.FC = () => {
                   </div>
                 )}
 
+                {/* Mobile Company Links */}
+                <div className="mt-6 space-y-2 border-t border-slate-200 pt-4">
+                  <div className="text-xs font-semibold tracking-wider text-[#D9381E]">
+                    {t('navCompany')}
+                  </div>
+                  <div className="space-y-0.5 rounded-xl border border-slate-200/90 bg-[#FAFBFD] p-2">
+                    {COMPANY_PAGES.map((item) => (
+                      <Link
+                        key={item.slug}
+                        to={`/company/${item.slug}`}
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium text-[#0F1B2E] hover:bg-slate-200/60 hover:text-[#D9381E]"
+                      >
+                        <span>{lt(item.navTitle)}</span>
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Quick Section Links */}
                 <div className="mt-6 space-y-2 border-t border-slate-200 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => handleAnchorJump('about-khumbu')}
-                    className="block w-full py-1.5 text-left text-sm font-medium text-[#0F1B2E] hover:text-[#D9381E]"
-                  >
-                    {t('navCompany')}
-                  </button>
                   <Link
                     to="/blog"
                     onClick={() => setMobileOpen(false)}

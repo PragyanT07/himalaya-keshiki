@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import { MapPin, MessageCircle, Send } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { fetchExpeditions, fetchSiteContent, subscribeNewsletter } from '../services/api';
-import type { Expedition } from '../types/api';
+import { COMPANY_PAGES } from '../data/companyPagesData';
+import type { Expedition } from '../types/expedition';
 
 export const Footer: React.FC = () => {
   const { locale, t, lt } = useLocale();
@@ -289,38 +290,18 @@ export const Footer: React.FC = () => {
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
               {t('navCompany')}
             </div>
-            <ul className="mt-4 space-y-2.5 text-left text-[13px] text-slate-300">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => handleAnchor('about-khumbu')}
-                  className="text-left hover:text-[#E6B85C]"
-                >
-                  {locale === 'ja' ? 'ヒマラヤ景色について' : 'About Our House'}
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => handleAnchor('field-ethics')}
-                  className="text-left hover:text-[#E6B85C]"
-                >
-                  {t('navStandards')}
-                </button>
-              </li>
+            <ul className="mt-4 space-y-2 text-left text-[13px] text-slate-300">
+              {COMPANY_PAGES.slice(0, 6).map((item) => (
+                <li key={item.slug}>
+                  <Link to={`/company/${item.slug}`} className="text-left hover:text-[#E6B85C]">
+                    {lt(item.navTitle)}
+                  </Link>
+                </li>
+              ))}
               <li>
                 <Link to="/blog" className="text-left hover:text-[#E6B85C]">
                   {t('navJournal')}
                 </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => handleAnchor('photo-albums')}
-                  className="text-left hover:text-[#E6B85C]"
-                >
-                  {t('albumsTitle')}
-                </button>
               </li>
               <li>
                 <button

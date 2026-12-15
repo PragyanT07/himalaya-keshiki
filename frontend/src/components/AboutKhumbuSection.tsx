@@ -86,7 +86,7 @@ export const AboutKhumbuSection: React.FC<AboutKhumbuSectionProps> = ({ sectionD
             </div>
           </EditableImageSlot>
 
-          <div className="relative z-10 -mt-10 ml-auto mr-4 w-60 rounded-lg border border-white/15 bg-[#0E1729] p-5 text-white shadow-xl sm:mr-8">
+          <div className="relative z-20 -mt-10 ml-auto mr-4 w-60 rounded-lg border border-white/15 bg-[#0E1729] p-5 text-white shadow-xl sm:mr-8">
             <div className="font-serif text-3xl font-semibold text-[#E6B85C] tabular-nums">
               {String(sectionData?.yearsBadge ?? '17+ Years')}
             </div>

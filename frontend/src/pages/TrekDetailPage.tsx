@@ -747,17 +747,14 @@ export const TrekDetailPage: React.FC = () => {
             >
               {locale === 'ja' ? 'この遠征のハイライト' : 'Trip Highlights'}
             </h2>
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul className="mt-5 space-y-3.5 rounded-md border border-slate-200/75 bg-[#F8FAFC] p-5 sm:p-6">
               {expedition.highlights.map((hl, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2.5 rounded-md border border-slate-200/75 bg-[#F8FAFC] p-4"
-                >
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#D9381E]" />
+                <li key={idx} className="flex items-start gap-3">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D9381E]" />
                   <span className="text-base leading-relaxed text-[#0F1B2E] sm:text-[17px]">{lt(hl)}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
 
           {/* 3. Full Day-by-Day Itinerary Accordion */}

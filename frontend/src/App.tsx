@@ -10,6 +10,7 @@ import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { AllTreksPage } from './pages/AllTreksPage';
 import { BlogPage } from './pages/BlogPage';
+import { CompanyPage } from './pages/CompanyPage';
 import { TrekDetailPage } from './pages/TrekDetailPage';
 import { ThamelDispatchPage } from './pages/ThamelDispatchPage';
 import { DevBulkStudioPage } from './pages/DevBulkStudioPage';
@@ -41,6 +42,8 @@ const AppShell: React.FC = () => {
             <Route path="/treks" element={<AllTreksPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<BlogPage />} />
+            <Route path="/company" element={<CompanyPage />} />
+            <Route path="/company/:slug" element={<CompanyPage />} />
             <Route path="/trek/:slug" element={<TrekDetailPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
