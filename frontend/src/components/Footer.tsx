@@ -64,79 +64,115 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="relative bg-[#F8FAFC] text-white">
-      {/* Animated Japanese-Himalayan Alpine & Heritage Skyline */}
-      <div className="pointer-events-none relative w-full overflow-hidden leading-none">
+    <footer className="relative border-t border-[#C69214]/25 bg-[#0C1628] text-white">
+      {/* Animated Ukiyo-e Indigo × Himalayan Twilight Horizon */}
+      <div className="pointer-events-none relative w-full overflow-hidden bg-gradient-to-b from-[#0E1729] via-[#13223D] to-[#0C1628] leading-none">
         <svg
-          viewBox="0 0 1440 190"
-          preserveAspectRatio="none"
-          className="block h-32 w-full sm:h-44"
+          viewBox="0 0 1440 200"
+          preserveAspectRatio="xMidYMax slice"
+          className="block h-36 w-full sm:h-48"
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="footerSkyDome" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#DCE4F0" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#BAC8DC" stopOpacity="0.12" />
+            <radialGradient id="footerHankoGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#D9381E" stopOpacity="0.45" />
+              <stop offset="55%" stopColor="#C69214" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#0E1729" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="footerHimalayaFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#334B72" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#0F1C33" stopOpacity="0.9" />
             </linearGradient>
-            <linearGradient id="footerRidgeBack" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#94A9C4" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#1A2942" stopOpacity="0.7" />
+            <linearGradient id="footerHimalayaMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1E3356" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#0C1628" stopOpacity="1" />
             </linearGradient>
-            <linearGradient id="footerMistGrad" x1="0" y1="0" x2="1" y2="0">
+            <linearGradient id="footerMistGold" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#E6B85C" stopOpacity="0" />
-              <stop offset="50%" stopColor="#E6B85C" stopOpacity="0.22" />
+              <stop offset="35%" stopColor="#E6B85C" stopOpacity="0.18" />
+              <stop offset="65%" stopColor="#93C5FD" stopOpacity="0.14" />
               <stop offset="100%" stopColor="#E6B85C" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {/* Soft Alpine Sky Halo */}
-          <ellipse cx="720" cy="195" rx="540" ry="160" fill="url(#footerSkyDome)" />
+          {/* Subtle Japanese Seigaiha / Topographic Sky Rings */}
+          <g fill="none" stroke="#C69214" strokeOpacity="0.09" strokeWidth="1">
+            <circle cx="1040" cy="84" r="78" />
+            <circle cx="1040" cy="84" r="118" strokeDasharray="3 6" />
+            <circle cx="1040" cy="84" r="162" />
+            <circle cx="420" cy="140" r="110" strokeDasharray="2 7" />
+          </g>
 
-          {/* Breathing Hanko Sun Disc behind Torii & Peaks */}
+          {/* Breathing Vermilion Hanko Sun & Gold Halo */}
           <motion.circle
-            cx="952"
-            cy="68"
-            r="34"
-            fill="#D9381E"
-            animate={{ scale: [1, 1.12, 1], opacity: [0.14, 0.26, 0.14] }}
-            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformOrigin: '952px 68px' }}
+            cx="1040"
+            cy="84"
+            r="72"
+            fill="url(#footerHankoGlow)"
+            animate={{ scale: [1, 1.08, 1], opacity: [0.75, 1, 0.75] }}
+            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '1040px 84px' }}
           />
           <motion.circle
-            cx="952"
-            cy="68"
-            r="17"
+            cx="1040"
+            cy="84"
+            r="26"
             fill="#D9381E"
-            animate={{ scale: [1, 1.05, 1], opacity: [0.32, 0.48, 0.32] }}
-            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformOrigin: '952px 68px' }}
+            animate={{ scale: [1, 1.04, 1], opacity: [0.72, 0.9, 0.72] }}
+            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '1040px 84px' }}
           />
 
-          {/* Distant Himalayan Snow Massif */}
+          {/* Distant Himalayan Peaks (Left-Center) & Mount Fuji (Right) */}
           <path
-            d="M0 185 L95 124 L185 152 L305 88 L420 140 L540 74 L645 132 L720 96 L820 144 L930 82 L1045 138 L1170 86 L1295 142 L1385 112 L1440 144 L1440 190 L0 190 Z"
-            fill="url(#footerRidgeBack)"
+            d="M0 198 L75 136 L148 160 L255 86 L340 132 L445 64 L545 128 L635 84 L735 138 L825 104 L915 144 Q985 130 1040 86 Q1095 130 1165 144 L1265 112 L1365 148 L1440 124 L1440 200 L0 200 Z"
+            fill="url(#footerHimalayaFar)"
           />
 
-          {/* Drifting Ukiyo-e Valley Mist Ribbon */}
-          <motion.path
-            d="M-80 144 Q180 132 420 144 T920 140 T1480 144"
+          {/* Kimpaku Gold Snow-Ridge Accent Line */}
+          <path
+            d="M255 86 L340 132 L445 64 L545 128 L635 84 M965 132 Q1008 112 1040 86 Q1072 112 1115 132"
             fill="none"
-            stroke="url(#footerMistGrad)"
-            strokeWidth="12"
-            strokeLinecap="round"
-            animate={{ x: [0, 36, 0] }}
-            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+            stroke="#E6B85C"
+            strokeOpacity="0.32"
+            strokeWidth="1.2"
           />
 
-          {/* Floating Sakura Petals & Alpine Snowflakes */}
+          {/* Midground Alpine Ridge */}
+          <path
+            d="M0 200 L0 162 L120 134 L240 166 L370 126 L500 164 L640 136 L780 166 L930 138 L1085 164 L1220 132 L1350 162 L1440 144 L1440 200 Z"
+            fill="url(#footerHimalayaMid)"
+          />
+
+          {/* Drifting Golden Valley Mist Ribbons */}
+          <motion.path
+            d="M-120 156 Q160 142 440 156 T980 152 T1540 156"
+            fill="none"
+            stroke="url(#footerMistGold)"
+            strokeWidth="14"
+            strokeLinecap="round"
+            animate={{ x: [0, 44, 0] }}
+            transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.path
+            d="M-80 170 Q240 160 560 172 T1160 166 T1560 170"
+            fill="none"
+            stroke="url(#footerMistGold)"
+            strokeWidth="8"
+            strokeLinecap="round"
+            animate={{ x: [28, -28, 28] }}
+            transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+          />
+
+          {/* Drifting Sakura Petals & Himalayan Starlight */}
           {[
-            { cx: 240, cy: 52, r: 2.2, color: '#F9A8D4', dur: 7 },
-            { cx: 460, cy: 38, r: 1.8, color: '#E2E8F0', dur: 9 },
-            { cx: 690, cy: 46, r: 2.3, color: '#FBCFE8', dur: 8 },
-            { cx: 880, cy: 34, r: 1.9, color: '#FDE68A', dur: 10 },
-            { cx: 1120, cy: 48, r: 2.2, color: '#F9A8D4', dur: 7.5 },
-            { cx: 1310, cy: 40, r: 1.8, color: '#E2E8F0', dur: 8.5 },
+            { cx: 180, cy: 56, r: 2, color: '#F9A8D4', dur: 8 },
+            { cx: 360, cy: 40, r: 1.6, color: '#E6B85C', dur: 10 },
+            { cx: 560, cy: 52, r: 2.1, color: '#FBCFE8', dur: 9 },
+            { cx: 760, cy: 36, r: 1.7, color: '#E2E8F0', dur: 11 },
+            { cx: 920, cy: 48, r: 2, color: '#F9A8D4', dur: 8.5 },
+            { cx: 1210, cy: 42, r: 1.8, color: '#E6B85C', dur: 9.5 },
+            { cx: 1340, cy: 60, r: 2, color: '#FBCFE8', dur: 7.5 },
           ].map((p, idx) => (
             <motion.circle
               key={idx}
@@ -145,34 +181,52 @@ export const Footer: React.FC = () => {
               r={p.r}
               fill={p.color}
               animate={{
-                y: [0, 38, 0],
-                x: [0, idx % 2 === 0 ? 14 : -14, 0],
-                opacity: [0.15, 0.75, 0.15],
+                y: [0, 26, 0],
+                x: [0, idx % 2 === 0 ? 12 : -12, 0],
+                opacity: [0.18, 0.85, 0.18],
               }}
               transition={{
                 duration: p.dur,
                 repeat: Infinity,
                 ease: 'easeInOut',
-                delay: idx * 0.7,
+                delay: idx * 0.6,
               }}
             />
           ))}
 
-          {/* Foreground Kathmandu Stupa, Pagoda, Japanese Torii & Valley Silhouette */}
+          {/* Foreground Ground + Nepali Stupa (Left-Center) + Curved Japanese Torii & Pagoda (Right) */}
           <path
-            d="M0 190 L0 166 L70 166 L95 140 L120 166 L175 166 L175 148 L165 148 L185 130 L205 148 L195 148 L195 166 L255 166 L268 110 L276 110 L288 166 L340 166 L340 146 L330 146 L352 128 L374 146 L364 146 L364 166 L430 166 L430 150 L422 150 L442 136 L462 150 L454 150 L454 166 L545 166 Q575 136 625 136 L632 113 L636 104 L640 113 L647 136 Q697 136 727 166 L810 166 L810 134 L794 134 L816 120 L800 120 L822 106 L844 120 L828 120 L850 134 L834 134 L834 166 L920 166 L920 130 L912 130 L912 124 L978 124 L978 130 L970 130 L970 166 L958 166 L958 136 L932 136 L932 166 L1040 166 L1040 144 L1026 144 L1052 126 L1036 126 L1062 108 L1088 126 L1072 126 L1098 144 L1084 144 L1084 166 L1165 166 L1165 128 L1148 128 L1176 112 L1156 112 L1184 96 L1166 96 L1194 80 L1222 96 L1204 96 L1232 112 L1212 112 L1240 128 L1223 128 L1223 166 L1315 166 L1315 148 L1348 136 L1382 148 L1382 166 L1440 166 L1440 190 Z"
+            d="M0 200 L0 180 L170 180 L185 162 L200 180 L330 180 Q365 144 415 144 L424 118 L430 104 L436 118 L445 144 Q495 144 530 180 L760 180 L760 156 L746 156 L768 142 L754 142 L774 128 L794 142 L780 142 L802 156 L788 156 L788 180 L1185 180 L1185 146 L1168 146 L1194 128 L1174 128 L1200 110 L1182 110 L1208 92 L1234 110 L1216 110 L1242 128 L1222 128 L1248 146 L1231 146 L1231 180 L1440 180 L1440 200 Z"
             fill="#0C1628"
           />
 
-          {/* Swaying Tibetan Prayer Flag Lines from Stupa Spire */}
+          {/* Curved Japanese Torii Gate Silhouette */}
+          <g fill="#0C1628">
+            <path d="M982 132 Q1040 140 1098 132 L1095 124 Q1040 132 985 124 Z" />
+            <rect x="994" y="142" width="92" height="5" rx="1" />
+            <rect x="1008" y="132" width="8" height="50" />
+            <rect x="1064" y="132" width="8" height="50" />
+          </g>
+
+          {/* Golden Stupa Finial & Swaying Prayer Flag Lines */}
+          <circle cx="430" cy="102" r="2.6" fill="#E6B85C" />
           <motion.path
-            d="M636 106 Q565 132 485 162 M636 106 Q710 132 790 162"
+            d="M430 106 Q345 138 250 176 M430 106 Q518 138 612 176"
             fill="none"
-            stroke="#C69214"
+            stroke="#E6B85C"
             strokeWidth="1.2"
-            strokeDasharray="4 3"
-            animate={{ strokeOpacity: [0.35, 0.72, 0.35], y: [0, 1.5, 0] }}
+            strokeDasharray="5 4"
+            animate={{ strokeOpacity: [0.35, 0.78, 0.35], y: [0, 1.8, 0] }}
             transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.path
+            d="M430 112 Q360 142 290 176 M430 112 Q500 142 570 176"
+            fill="none"
+            stroke="#D9381E"
+            strokeWidth="1"
+            strokeDasharray="4 6"
+            animate={{ strokeOpacity: [0.25, 0.65, 0.25], y: [0, -1.2, 0] }}
+            transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
           />
         </svg>
       </div>

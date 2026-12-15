@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Mountain, Search, X } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import { PhotoPlaceholderFrame } from '../components/PhotoPlaceholderFrame';
@@ -23,12 +23,23 @@ const REGION_LABELS: Record<'all' | ShowcaseRegionKey, { ja: string; en: string 
 
 export const AllTreksPage: React.FC = () => {
   const { locale, lt, formatPrice } = useLocale();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialRegion = (searchParams.get('region') as 'all' | ShowcaseRegionKey | null) ?? 'all';
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [regionFilter, setRegionFilter] = useState<'all' | ShowcaseRegionKey>('all');
+  const [regionFilter, setRegionFilter] = useState<'all' | ShowcaseRegionKey>(initialRegion);
   const [gradeFilter, setGradeFilter] = useState<'all' | DifficultyGrade>('all');
   const [altFilter, setAltFilter] = useState<'all' | '5000+' | '<5000'>('all');
+
+  useEffect(() => {
+    const paramRegion = searchParams.get('region') as ShowcaseRegionKey | null;
+    if (paramRegion && paramRegion in REGION_LABELS && paramRegion !== 'tours') {
+      setRegionFilter(paramRegion);
+    } else if (!paramRegion) {
+      setRegionFilter('all');
+    }
+  }, [searchParams]);
 
   useDocumentHead(
     locale === 'ja'
@@ -116,7 +127,15 @@ export const AllTreksPage: React.FC = () => {
                   <button
                     key={reg}
                     type="button"
-                    onClick={() => setRegionFilter(reg)}
+                    onClick={() => {
+                      setRegionFilter(reg);
+                      if (reg === 'all') {
+                        searchParams.delete('region');
+                        setSearchParams(searchParams, { replace: true });
+                      } else {
+                        setSearchParams({ region: reg }, { replace: true });
+                      }
+                    }}
                     className={`rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-[#0F1B2E] text-white'

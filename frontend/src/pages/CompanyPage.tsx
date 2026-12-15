@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronRight, Home } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Download, ExternalLink, FileText, FolderOpen, Home } from 'lucide-react';
 import { EditableTextSlot } from '../components/EditableTextSlot';
 import { useLocale } from '../context/LocaleContext';
 import { COMPANY_PAGES } from '../data/companyPagesData';
-import { fetchSiteContent } from '../services/api';
+import { fetchSiteContent, resolveMediaUrl, type LegalDocumentItem } from '../services/api';
 import { useDocumentHead } from '../utils/seo';
 
 export const CompanyPage: React.FC = () => {
@@ -15,6 +15,7 @@ export const CompanyPage: React.FC = () => {
   const sectionKey = `company_${page.slug}`;
 
   const [sectionData, setSectionData] = useState<Record<string, unknown>>({});
+  const [legalDocs, setLegalDocs] = useState<LegalDocumentItem[]>([]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -22,13 +23,28 @@ export const CompanyPage: React.FC = () => {
       .then((res) => {
         const found = res?.sections?.[sectionKey];
         setSectionData(found && typeof found === 'object' ? found : {});
+        const docsSection = res?.sections?.legal_documents;
+        const rawDocs =
+          docsSection && typeof docsSection === 'object' && Array.isArray((docsSection as { documents?: unknown }).documents)
+            ? ((docsSection as { documents: LegalDocumentItem[] }).documents)
+            : [];
+        setLegalDocs(rawDocs);
       })
-      .catch(() => setSectionData({}));
+      .catch(() => {
+        setSectionData({});
+        setLegalDocs([]);
+      });
 
     const onUpdated = (e: Event) => {
       const detail = (e as CustomEvent<{ key: string; data: Record<string, unknown> }>).detail;
       if (detail?.key === sectionKey && detail.data) {
         setSectionData(detail.data);
+      }
+      if (detail?.key === 'legal_documents' && detail.data) {
+        const rawDocs = Array.isArray((detail.data as { documents?: unknown }).documents)
+          ? ((detail.data as { documents: LegalDocumentItem[] }).documents)
+          : [];
+        setLegalDocs(rawDocs);
       }
     };
     window.addEventListener('hk-site-content-updated', onUpdated);
@@ -134,6 +150,109 @@ export const CompanyPage: React.FC = () => {
               )}
             </section>
           ))}
+
+          {page.slug === 'legal-documents' && (
+            <section className="rounded-lg border border-slate-200/85 bg-white p-7 shadow-[0_4px_20px_rgba(15,27,46,0.04)] sm:p-10">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+                    {locale === 'ja' ? 'アップロード済み書類' : 'Uploaded Certificates & Files'}
+                  </div>
+                  <h2
+                    className={`mt-1 text-2xl font-medium text-[#0F1B2E] sm:text-3xl ${
+                      locale === 'ja' ? 'font-mincho' : 'font-serif'
+                    }`}
+                  >
+                    {locale === 'ja' ? '公認ライセンス・登録書類ファイル' : 'Official Registration Files'}
+                  </h2>
+                </div>
+                <span className="rounded-md bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                  {legalDocs.length}{' '}
+                  {locale === 'ja' ? '件' : legalDocs.length === 1 ? 'file' : 'files'}
+                </span>
+              </div>
+
+              {legalDocs.length === 0 ? (
+                <div className="mt-6 flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] px-6 py-12 text-center">
+                  <FolderOpen className="h-10 w-10 text-slate-400" />
+                  <p className="mt-3 text-base font-semibold text-[#0F1B2E]">
+                    {locale === 'ja' ? 'アップロードされたファイルはありません' : 'No files uploaded'}
+                  </p>
+                  <p className="mt-1 max-w-md text-sm text-slate-500">
+                    {locale === 'ja'
+                      ? '現在、公開中の登録証・許認可PDFはありません。管理者がアップロードするとここに表示されます。'
+                      : 'No official certificates or legal documents have been uploaded by the administrator yet.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-6 space-y-3">
+                  {legalDocs.map((doc) => {
+                    const resolvedUrl = resolveMediaUrl(doc.url);
+                    const isPdf = doc.mimeType === 'application/pdf' || doc.url.toLowerCase().endsWith('.pdf');
+                    const sizeLabel =
+                      doc.fileSize >= 1024 * 1024
+                        ? `${(doc.fileSize / (1024 * 1024)).toFixed(2)} MB`
+                        : `${Math.max(1, Math.round(doc.fileSize / 1024))} KB`;
+                    const title =
+                      locale === 'ja'
+                        ? doc.titleJa || doc.titleEn || doc.fileName
+                        : doc.titleEn || doc.titleJa || doc.fileName;
+
+                    return (
+                      <div
+                        key={doc.id}
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200/90 bg-[#F8FAFC] p-4 transition-colors hover:border-slate-300 hover:bg-white"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#D9381E]/20 bg-[#FDF2F0] text-[#D9381E]">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-base font-semibold text-[#0F1B2E]">
+                              {title}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-semibold uppercase text-slate-700">
+                                {isPdf ? 'PDF' : 'IMAGE'}
+                              </span>
+                              <span className="truncate">{doc.fileName}</span>
+                              <span>·</span>
+                              <span className="tabular-nums">{sizeLabel}</span>
+                              {doc.uploadedAt && (
+                                <>
+                                  <span>·</span>
+                                  <span>{new Date(doc.uploadedAt).toLocaleDateString()}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <a
+                            href={resolvedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F1B2E] transition-colors hover:bg-slate-100"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            <span>{locale === 'ja' ? '開く' : 'View'}</span>
+                          </a>
+                          <a
+                            href={resolvedUrl}
+                            download={doc.fileName}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#0E1729] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#D9381E]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{locale === 'ja' ? '保存' : 'Download'}</span>
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
 
           {page.ctaTo && page.ctaLabel && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200/85 bg-white p-6 shadow-sm">

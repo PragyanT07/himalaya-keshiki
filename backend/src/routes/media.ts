@@ -20,6 +20,18 @@ const upload = multer({
   },
 });
 
+const docUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 20 * 1024 * 1024, // 20 MB
+    files: 10,
+  },
+});
+
+function isValidPdfBuffer(buf: Buffer): boolean {
+  return Boolean(buf && buf.length >= 5 && buf.subarray(0, 5).toString('ascii') === '%PDF-');
+}
+
 function isValidImageBuffer(buf: Buffer): boolean {
   if (!buf || buf.length < 12) return false;
   // JPEG: FF D8 FF
@@ -173,6 +185,81 @@ mediaRouter.post('/upload', requireAnyOperator, (req, res) => {
       } catch {
         res.status(400).json({
           error: `File "${file.originalname}" could not be decoded as a valid image.`,
+        });
+        return;
+      }
+    }
+
+    res.status(201).json({
+      files: uploaded,
+      url: uploaded[0]?.url,
+    });
+  });
+});
+
+mediaRouter.post('/upload-document', requireAnyOperator, (req, res) => {
+  docUpload.array('files', 10)(req, res, async (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Document exceeds 20 MB limit.' });
+        return;
+      }
+      res.status(400).json({ error: err.message || 'Document upload failed.' });
+      return;
+    }
+
+    const files = (req.files as Express.Multer.File[]) ?? [];
+    if (files.length === 0) {
+      res.status(400).json({ error: 'No document files provided.' });
+      return;
+    }
+
+    const folder = path.join(UPLOADS_ROOT, 'legal-docs');
+    fs.mkdirSync(folder, { recursive: true });
+
+    const uploaded: Array<{
+      url: string;
+      originalName: string;
+      mimeType: string;
+      bytes: number;
+    }> = [];
+
+    for (const file of files) {
+      if (isValidPdfBuffer(file.buffer)) {
+        const filename = `${crypto.randomUUID()}.pdf`;
+        const outPath = path.join(folder, filename);
+        fs.writeFileSync(outPath, file.buffer);
+        uploaded.push({
+          url: `/uploads/legal-docs/${filename}`,
+          originalName: file.originalname,
+          mimeType: 'application/pdf',
+          bytes: file.buffer.length,
+        });
+      } else if (isValidImageBuffer(file.buffer)) {
+        const filename = `${crypto.randomUUID()}.webp`;
+        const outPath = path.join(folder, filename);
+        try {
+          const info = await sharp(file.buffer)
+            .rotate()
+            .resize({ width: 2400, withoutEnlargement: true })
+            .webp({ quality: 88 })
+            .toFile(outPath);
+
+          uploaded.push({
+            url: `/uploads/legal-docs/${filename}`,
+            originalName: file.originalname,
+            mimeType: 'image/webp',
+            bytes: info.size,
+          });
+        } catch {
+          res.status(400).json({
+            error: `File "${file.originalname}" could not be decoded as a valid image.`,
+          });
+          return;
+        }
+      } else {
+        res.status(400).json({
+          error: `File "${file.originalname}" must be a valid PDF or image (JPEG, PNG, WEBP, AVIF).`,
         });
         return;
       }

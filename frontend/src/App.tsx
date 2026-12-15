@@ -9,6 +9,7 @@ import { SideLocalePanel } from './components/SideLocalePanel';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { AllTreksPage } from './pages/AllTreksPage';
+import { ToursAndActivitiesPage } from './pages/ToursAndActivitiesPage';
 import { BlogPage } from './pages/BlogPage';
 import { CompanyPage } from './pages/CompanyPage';
 import { TrekDetailPage } from './pages/TrekDetailPage';
@@ -40,6 +41,7 @@ const AppShell: React.FC = () => {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/treks" element={<AllTreksPage />} />
+            <Route path="/tours-and-activities" element={<ToursAndActivitiesPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<BlogPage />} />
             <Route path="/company" element={<CompanyPage />} />

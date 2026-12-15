@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { ExternalLink, FileText, Plus, Save, Trash2, Upload } from 'lucide-react';
 import {
   createHomeFaq,
   createJournalPost,
   deleteHomeFaq,
   deleteJournalPost,
+  deleteMediaFile,
   fetchDispatchSettings,
+  resolveMediaUrl,
   updateDispatchSettings,
   updateHomeFaq,
   updateJournalPost,
   updateSiteSection,
+  uploadDocumentFiles,
+  type LegalDocumentItem,
 } from '../../services/api';
 import type {
   Expedition,
@@ -629,6 +633,236 @@ const HomeFaqRow: React.FC<{
           onChange={(e) => setAnswerJa(e.target.value)}
           className="rounded border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
         />
+      </div>
+    </div>
+  );
+};
+
+export const LegalDocsManagerPanel: React.FC<{
+  sections: SiteSectionRecord[];
+  onSaved: () => void;
+  onToast: (msg: string) => void;
+}> = ({ sections, onSaved, onToast }) => {
+  const existing = sections.find((s) => s.key === 'legal_documents');
+  const initialDocs: LegalDocumentItem[] = Array.isArray(
+    (existing?.data as { documents?: unknown } | undefined)?.documents,
+  )
+    ? ((existing?.data as { documents: LegalDocumentItem[] }).documents)
+    : [];
+
+  const [docs, setDocs] = useState<LegalDocumentItem[]>(initialDocs);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sec = sections.find((s) => s.key === 'legal_documents');
+    const next = Array.isArray((sec?.data as { documents?: unknown } | undefined)?.documents)
+      ? ((sec?.data as { documents: LegalDocumentItem[] }).documents)
+      : [];
+    setDocs(next);
+  }, [sections]);
+
+  const persistDocs = async (nextDocs: LegalDocumentItem[], toastMsg: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const payload = { documents: nextDocs };
+      await updateSiteSection('legal_documents', payload, 'Legal Documents & Official Registrations');
+      window.dispatchEvent(
+        new CustomEvent('hk-site-content-updated', {
+          detail: { key: 'legal_documents', data: payload },
+        }),
+      );
+      onSaved();
+      onToast(toastMsg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save legal documents');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const res = await uploadDocumentFiles(Array.from(fileList));
+      const nowIso = new Date().toISOString();
+      const created: LegalDocumentItem[] = res.files.map((f) => {
+        const baseName = f.originalName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          id: crypto.randomUUID(),
+          titleEn: baseName || f.originalName,
+          titleJa: baseName || f.originalName,
+          url: f.url,
+          fileName: f.originalName,
+          fileSize: f.bytes,
+          mimeType: f.mimeType,
+          uploadedAt: nowIso,
+        };
+      });
+      const nextDocs = [...docs, ...created];
+      setDocs(nextDocs);
+      await persistDocs(nextDocs, `Uploaded ${created.length} legal document(s)`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Document upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemove = async (doc: LegalDocumentItem) => {
+    const nextDocs = docs.filter((d) => d.id !== doc.id);
+    setDocs(nextDocs);
+    await persistDocs(nextDocs, `Removed "${doc.titleEn || doc.fileName}"`);
+    if (doc.url.startsWith('/uploads/')) {
+      deleteMediaFile(doc.url).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h3 className="font-serif text-xl font-medium text-[#0F1B2E]">
+              Legal Documents &amp; Official Registrations
+            </h3>
+            <p className="text-xs text-slate-500">
+              Upload company registration, TAAN, NMA, tourism license, or tax certificates (PDF or Image, max 20 MB each). Shown publicly on{' '}
+              <a
+                href="/company/legal-documents"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#D9381E] hover:underline"
+              >
+                /company/legal-documents
+              </a>
+              .
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#D9381E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{uploading ? 'Uploading...' : 'Upload Document(s)'}</span>
+              <input
+                type="file"
+                multiple
+                accept=".pdf,application/pdf,image/jpeg,image/png,image/webp,image/avif"
+                disabled={uploading}
+                onChange={(e) => {
+                  void handleUploadFiles(e.target.files);
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+            {docs.length > 0 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void persistDocs(docs, 'Saved legal document titles')}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0E1729] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1a2946] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            {error}
+          </div>
+        )}
+
+        {docs.length === 0 ? (
+          <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] p-10 text-center">
+            <FileText className="mx-auto h-9 w-9 text-slate-400" />
+            <div className="mt-2 text-sm font-semibold text-[#0F1B2E]">No files uploaded</div>
+            <p className="mt-1 text-xs text-slate-500">
+              Visitors on /company/legal-documents will see &ldquo;No files uploaded&rdquo; until you upload PDFs or scanned certificates here.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {docs.map((doc, idx) => (
+              <div
+                key={doc.id}
+                className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-600">
+                    <span className="rounded bg-white px-2 py-0.5 text-[#D9381E] border border-slate-200">
+                      #{idx + 1}
+                    </span>
+                    <span>{doc.fileName}</span>
+                    <span className="text-slate-400">
+                      ({Math.max(1, Math.round(doc.fileSize / 1024))} KB)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={resolveMediaUrl(doc.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1B2E] hover:bg-slate-100"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>Preview</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemove(doc)}
+                      className="inline-flex items-center gap-1 rounded border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500">
+                      Document Title (EN)
+                    </label>
+                    <input
+                      type="text"
+                      value={doc.titleEn}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDocs((prev) =>
+                          prev.map((item) => (item.id === doc.id ? { ...item, titleEn: val } : item)),
+                        );
+                      }}
+                      className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-sm text-[#0F1B2E]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500">
+                      Document Title (JA)
+                    </label>
+                    <input
+                      type="text"
+                      value={doc.titleJa}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDocs((prev) =>
+                          prev.map((item) => (item.id === doc.id ? { ...item, titleJa: val } : item)),
+                        );
+                      }}
+                      className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-sm text-[#0F1B2E]"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -759,6 +759,45 @@ export async function uploadMediaFiles(
   return (await res.json()) as { files: UploadedMediaFile[]; url: string };
 }
 
+export interface LegalDocumentItem {
+  id: string;
+  titleEn: string;
+  titleJa: string;
+  url: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  uploadedAt: string;
+}
+
+export interface UploadedDocumentFile {
+  url: string;
+  originalName: string;
+  mimeType: string;
+  bytes: number;
+}
+
+export async function uploadDocumentFiles(
+  files: File[],
+): Promise<{ files: UploadedDocumentFile[]; url: string }> {
+  const token = getAnyOperatorToken();
+  if (!token) throw new Error('Operator authentication required');
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  const res = await fetch(`${API_BASE_URL}/api/media/upload-document`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error ?? `Document upload failed (${res.status})`);
+  }
+  return (await res.json()) as { files: UploadedDocumentFile[]; url: string };
+}
+
 export type MediaSlotTargetType =
   | 'expedition_hero'
   | 'expedition_gallery'

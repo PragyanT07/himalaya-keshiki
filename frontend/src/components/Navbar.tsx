@@ -41,6 +41,8 @@ export const Navbar: React.FC = () => {
   const [megaGrade, setMegaGrade] = useState<'all' | 'II' | 'IV' | 'IV+'>('all');
   const [megaAlt, setMegaAlt] = useState<'all' | '5000+' | '<5000'>('all');
   const [previewTrek, setPreviewTrek] = useState<Expedition | null>(null);
+  const [previewTour, setPreviewTour] = useState<Expedition | null>(null);
+  const [previewActivity, setPreviewActivity] = useState<Expedition | null>(null);
   const [mobileExpandedRegion, setMobileExpandedRegion] = useState<string | null>('everest');
 
   const navRef = useRef<HTMLDivElement>(null);
@@ -68,17 +70,17 @@ export const Navbar: React.FC = () => {
   useEffect(() => {
     fetchExpeditions().then((list) => {
       setExpeditions(list);
-      if (list.length > 0) setPreviewTrek(list[0]);
+      setPreviewTrek((prev) => (prev ? list.find((e) => e.id === prev.id) ?? list[0] ?? null : list[0] ?? null));
     });
     fetchRegions().then(setRegions);
     fetchCategories().then((cats) => {
       setCategories(cats);
       const firstMassif = cats.find((c) => c.groupType === 'trekking-massif');
       if (firstMassif) {
-        setMobileExpandedRegion(firstMassif.slug);
+        setMobileExpandedRegion((prev) => prev ?? firstMassif.slug);
       }
     });
-  }, []);
+  }, [location.pathname]);
 
   const trekkingMassifs =
     categories.filter((c) => c.groupType === 'trekking-massif').length > 0
@@ -101,14 +103,112 @@ export const Navbar: React.FC = () => {
   );
 
   const activityExpeditions = useMemo(
-    () => expeditions.filter((e) => e.navGroup === 'Activities' && !isTourExpedition(e)),
+    () => expeditions.filter((e) => e.navGroup === 'Activities'),
     [expeditions],
   );
 
   const tourExpeditions = useMemo(
-    () => expeditions.filter((e) => e.navGroup === 'Tour' || isTourExpedition(e)),
+    () =>
+      expeditions.filter(
+        (e) =>
+          e.navGroup !== 'Activities' &&
+          (e.navGroup === 'Tour' || (e.navGroup !== 'Trekking in Nepal' && isTourExpedition(e))),
+      ),
     [expeditions],
   );
+
+  const activeTourPreview = previewTour ?? tourExpeditions[0] ?? null;
+  const activeActivityPreview =
+    previewActivity ??
+    activityExpeditions[0] ??
+    expeditions.find((e) =>
+      activityCategories.some((c) => e.category === c.slug || e.region === c.slug),
+    ) ??
+    tourExpeditions[0] ??
+    null;
+
+  const renderPreviewCard = (item: Expedition | null, colSpanClass = 'col-span-5') => {
+    if (!item) {
+      return (
+        <div className={`${colSpanClass} flex flex-col justify-center bg-[#EAECEF] p-6`}>
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+            {locale === 'ja' ? '遠征アーカイブ' : 'EXPEDITION ARCHIVE'}
+          </div>
+          <p className="mt-2 font-serif text-xl text-[#0F1B2E]">
+            {locale === 'ja'
+              ? '2027年 ヒマラヤ遠征記録 — 準備中'
+              : '2027 Himalayan Dossiers — Preparing Field Ledgers'}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            {locale === 'ja'
+              ? 'ルート詳細は現在公開準備中です。'
+              : 'Published routes will appear here automatically.'}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`${colSpanClass} flex flex-col justify-between bg-[#EAECEF] p-5 sm:p-6`}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={item.id}
+            initial={{ opacity: 0.4, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0.4, y: -4 }}
+            transition={{ duration: 0.16 }}
+            className="flex h-full flex-col justify-between"
+          >
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+                  {t('atlasPreview')}
+                </span>
+                <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                  {item.maxAltitudeM.toLocaleString()}m
+                </span>
+              </div>
+              <div className="relative h-40 w-full overflow-hidden rounded-md border border-slate-200 bg-[#0F1B2E] shadow-sm">
+                {isCustomPhotoUrl(item.heroImage) ? (
+                  <img
+                    src={resolveMediaUrl(item.heroImage)}
+                    alt={lt(item.title)}
+                    onError={handleImageError}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <PhotoPlaceholderFrame title={lt(item.title)} />
+                )}
+                <div className="absolute bottom-2 left-2 rounded-md bg-[#080B12]/85 px-2.5 py-1 text-[12px] text-[#E6B85C] backdrop-blur-sm tabular-nums">
+                  {item.gpsCoordinates}
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-[#C69214]/35 bg-[#FDF8EC] px-2.5 py-0.5 text-[12px] font-medium text-[#9A6B16]">
+                  {lt(item.kigoBadge)}
+                </span>
+                <span className="rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#0F1B2E] tabular-nums">
+                  {formatPrice(fromPrice(item).usd, fromPrice(item).jpy)}
+                </span>
+              </div>
+              <p className="mt-2.5 line-clamp-2 text-[14px] leading-relaxed text-slate-600">
+                {lt(item.subtitle)}
+              </p>
+            </div>
+
+            <Link
+              to={`/trek/${item.slug}`}
+              onClick={() => setOpenMenu(null)}
+              className="mt-4 flex items-center justify-between rounded-md bg-[#D9381E] px-4 py-2.5 text-[13px] font-semibold text-[#F8FAFC] shadow-[0_8px_20px_rgba(217,56,30,0.25)] transition-colors hover:bg-[#B91C1C]"
+            >
+              <span>{t('atlasOpenDossier')}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    );
+  };
 
   const matchesMassif = (e: Expedition, massifId: string): boolean => {
     if (e.navGroup === 'Activities' || e.navGroup === 'Tour' || isTourExpedition(e)) return false;
@@ -300,59 +400,86 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-[440px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] p-3 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="absolute left-0 top-full mt-3 grid w-[760px] max-w-[calc(100vw-2rem)] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
-                      <div className="mb-2.5 flex items-center justify-between border-b border-slate-200/80 px-2 pb-2">
-                        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
-                          {locale === 'ja' ? 'ネパール・ツアー一覧' : 'Nepal Tours & Flights'}
-                        </span>
-                        <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                          {tourExpeditions.length}
-                        </span>
+                      <div className="col-span-7 border-r border-slate-200/80 p-4">
+                        <div className="mb-2.5 flex items-center justify-between border-b border-slate-200/80 px-2 pb-2">
+                          <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+                            {locale === 'ja' ? 'ネパール・ツアー一覧' : 'Nepal Tours & Flights'}
+                          </span>
+                          <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                            {tourExpeditions.length}
+                          </span>
+                        </div>
+
+                        <div className="keshiki-scrollbar max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
+                          {tourExpeditions.length === 0 ? (
+                            <div className="rounded-md bg-[#FAFBFD] px-3 py-4 text-center text-xs text-slate-500">
+                              {locale === 'ja'
+                                ? 'ツアー情報は現在準備中です。'
+                                : 'Tour dossiers are currently being prepared.'}
+                            </div>
+                          ) : (
+                            tourExpeditions.map((tour) => {
+                              const selected = activeTourPreview?.id === tour.id;
+                              return (
+                                <Link
+                                  key={tour.id}
+                                  to={`/trek/${tour.slug}`}
+                                  onMouseEnter={() => setPreviewTour(tour)}
+                                  onClick={() => setOpenMenu(null)}
+                                  className={`group/tour flex items-center justify-between rounded-md border px-3.5 py-2.5 transition-all ${
+                                    selected
+                                      ? 'border-[#D9381E]/45 bg-[#FDF2F0]/80 shadow-sm'
+                                      : 'border-slate-200/90 bg-[#FAFBFD] hover:border-[#D9381E]/40 hover:bg-white'
+                                  }`}
+                                >
+                                  <div className="min-w-0 pr-3">
+                                    <div className="truncate text-sm font-semibold text-[#0F1B2E] group-hover/tour:text-[#D9381E]">
+                                      {lt(tour.title)}
+                                    </div>
+                                    <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 tabular-nums">
+                                      <span>{tour.maxAltitudeM.toLocaleString()}m</span>
+                                      <span>·</span>
+                                      <span>
+                                        {tour.durationDays === 1
+                                          ? locale === 'ja'
+                                            ? '1 日間'
+                                            : '1 Day'
+                                          : locale === 'ja'
+                                            ? `${tour.durationDays} 日間`
+                                            : `${tour.durationDays} Days`}
+                                      </span>
+                                      <span>·</span>
+                                      <span className="font-semibold text-[#9A6B16]">
+                                        {formatPrice(fromPrice(tour).usd, fromPrice(tour).jpy)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D9381E] opacity-60 transition-transform group-hover/tour:translate-x-0.5 group-hover/tour:opacity-100" />
+                                </Link>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        <div className="mt-2.5 border-t border-slate-200/80 pt-2">
+                          <Link
+                            to="/tours-and-activities"
+                            onClick={() => setOpenMenu(null)}
+                            className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-semibold text-[#D9381E] transition-colors hover:bg-[#FAFBFD]"
+                          >
+                            <span>
+                              {locale === 'ja'
+                                ? 'すべてのツアー・アクティビティを見る'
+                                : 'View All Tours & Other Activities'}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </div>
 
-                      <div className="keshiki-scrollbar max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
-                        {tourExpeditions.length === 0 ? (
-                          <div className="rounded-md bg-[#FAFBFD] px-3 py-4 text-center text-xs text-slate-500">
-                            {locale === 'ja'
-                              ? 'ツアー情報は現在準備中です。'
-                              : 'Tour dossiers are currently being prepared.'}
-                          </div>
-                        ) : (
-                          tourExpeditions.map((tour) => (
-                            <Link
-                              key={tour.id}
-                              to={`/trek/${tour.slug}`}
-                              onClick={() => setOpenMenu(null)}
-                              className="group/tour flex items-center justify-between rounded-md border border-slate-200/90 bg-[#FAFBFD] px-3.5 py-2.5 transition-all hover:border-[#D9381E]/40 hover:bg-[#FDF2F0]/60"
-                            >
-                              <div className="min-w-0 pr-3">
-                                <div className="truncate text-sm font-semibold text-[#0F1B2E] group-hover/tour:text-[#D9381E]">
-                                  {lt(tour.title)}
-                                </div>
-                                <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 tabular-nums">
-                                  <span>{tour.maxAltitudeM.toLocaleString()}m</span>
-                                  <span>·</span>
-                                  <span>
-                                    {tour.durationDays === 1
-                                      ? locale === 'ja'
-                                        ? '1 日間'
-                                        : '1 Day'
-                                      : locale === 'ja'
-                                        ? `${tour.durationDays} 日間`
-                                        : `${tour.durationDays} Days`}
-                                  </span>
-                                  <span>·</span>
-                                  <span className="font-semibold text-[#9A6B16]">
-                                    {formatPrice(fromPrice(tour).usd, fromPrice(tour).jpy)}
-                                  </span>
-                                </div>
-                              </div>
-                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D9381E] opacity-60 transition-transform group-hover/tour:translate-x-0.5 group-hover/tour:opacity-100" />
-                            </Link>
-                          ))
-                        )}
-                      </div>
+                      {renderPreviewCard(activeTourPreview, 'col-span-5')}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -384,83 +511,114 @@ export const Navbar: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-80 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] p-2 text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
+                      className="absolute left-0 top-full mt-3 grid w-[760px] max-w-[calc(100vw-2rem)] grid-cols-12 overflow-hidden rounded-lg border border-slate-300/80 bg-[#F3F4F6] text-[#0F1B2E] shadow-[0_24px_56px_rgba(15,27,46,0.22)]"
                     >
-                      {activityCategories.length > 0 ? (
-                        <div className="space-y-1">
-                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
-                            {locale === 'ja' ? 'アクティビティカテゴリー' : 'Activity Categories'}
-                          </div>
-                          {activityCategories.map((cat) => {
-                            const matched = expeditions.filter(
-                              (e) => e.category === cat.slug || e.region === cat.slug,
-                            );
-                            return (
+                      <div className="col-span-7 border-r border-slate-200/80 p-4">
+                        <div className="keshiki-scrollbar max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                          {activityCategories.length > 0 ? (
+                            <div className="space-y-1">
+                              <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
+                                {locale === 'ja' ? 'アクティビティカテゴリー' : 'Activity Categories'}
+                              </div>
+                              {activityCategories.map((cat) => {
+                                const matched = expeditions.filter(
+                                  (e) => e.category === cat.slug || e.region === cat.slug,
+                                );
+                                return (
+                                  <button
+                                    key={cat.id}
+                                    type="button"
+                                    onMouseEnter={() => {
+                                      if (matched[0]) setPreviewActivity(matched[0]);
+                                    }}
+                                    onClick={() => {
+                                      setOpenMenu(null);
+                                      navigate(`/tours-and-activities?category=${encodeURIComponent(cat.slug)}`);
+                                    }}
+                                    className="flex w-full items-start justify-between rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
+                                  >
+                                    <div className="min-w-0 pr-2">
+                                      <div className="text-[13px] font-semibold text-[#0F1B2E]">
+                                        {locale === 'ja' ? cat.nameJa : cat.nameEn}
+                                      </div>
+                                      {(cat.descriptionEn || cat.subtitleEn) && (
+                                        <div className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                                          {cat.descriptionEn || cat.subtitleEn}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                                      {matched.length}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            activitiesItems.map((item, idx) => (
                               <button
-                                key={cat.id}
+                                key={idx}
                                 type="button"
                                 onClick={() => {
                                   setOpenMenu(null);
-                                  if (matched[0]) navigate(`/trek/${matched[0].slug}`);
-                                  else navigate('/treks');
+                                  item.action();
                                 }}
-                                className="flex w-full items-start justify-between rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
+                                className="block w-full rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
                               >
-                                <div className="min-w-0 pr-2">
-                                  <div className="text-[13px] font-semibold text-[#0F1B2E]">
-                                    {locale === 'ja' ? cat.nameJa : cat.nameEn}
-                                  </div>
-                                  {(cat.descriptionEn || cat.subtitleEn) && (
-                                    <div className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                                      {cat.descriptionEn || cat.subtitleEn}
-                                    </div>
-                                  )}
+                                <div className="text-[13px] font-semibold text-[#0F1B2E]">
+                                  {lt(item.title)}
                                 </div>
-                                <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                                  {matched.length}
-                                </span>
+                                <div className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                                  {lt(item.desc)}
+                                </div>
                               </button>
-                            );
-                          })}
+                            ))
+                          )}
+                          {activityExpeditions.length > 0 && (
+                            <div className="mt-2 border-t border-slate-200/80 pt-2">
+                              <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
+                                {locale === 'ja' ? 'アクティビティコース' : 'Activity Dossiers'}
+                              </div>
+                              {activityExpeditions.map((act) => {
+                                const selected = activeActivityPreview?.id === act.id;
+                                return (
+                                  <Link
+                                    key={act.id}
+                                    to={`/trek/${act.slug}`}
+                                    onMouseEnter={() => setPreviewActivity(act)}
+                                    onClick={() => setOpenMenu(null)}
+                                    className={`flex items-center justify-between rounded-md border px-3 py-2 text-[13px] font-medium transition-colors ${
+                                      selected
+                                        ? 'border-[#D9381E]/45 bg-[#FDF2F0]/80 text-[#D9381E]'
+                                        : 'border-transparent text-[#0F1B2E] hover:bg-[#FAFBFD] hover:text-[#D9381E]'
+                                    }`}
+                                  >
+                                    <span className="truncate pr-2">{lt(act.title)}</span>
+                                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D9381E]" />
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        activitiesItems.map((item, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setOpenMenu(null);
-                              item.action();
-                            }}
-                            className="block w-full rounded-md border border-transparent p-3 text-left transition-colors hover:border-slate-200 hover:bg-[#FAFBFD]"
+
+                        <div className="mt-2.5 border-t border-slate-200/80 pt-2">
+                          <Link
+                            to="/tours-and-activities"
+                            onClick={() => setOpenMenu(null)}
+                            className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-semibold text-[#D9381E] transition-colors hover:bg-[#FAFBFD]"
                           >
-                            <div className="text-[13px] font-semibold text-[#0F1B2E]">
-                              {lt(item.title)}
-                            </div>
-                            <div className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                              {lt(item.desc)}
-                            </div>
-                          </button>
-                        ))
-                      )}
-                      {activityExpeditions.length > 0 && (
-                        <div className="mt-2 border-t border-slate-200/80 pt-2">
-                          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#D9381E]">
-                            {locale === 'ja' ? 'アクティビティコース' : 'Activity Dossiers'}
-                          </div>
-                          {activityExpeditions.map((act) => (
-                            <Link
-                              key={act.id}
-                              to={`/trek/${act.slug}`}
-                              onClick={() => setOpenMenu(null)}
-                              className="flex items-center justify-between rounded-md px-3 py-2 text-[13px] font-medium text-[#0F1B2E] transition-colors hover:bg-[#FAFBFD] hover:text-[#D9381E]"
-                            >
-                              <span className="truncate pr-2">{lt(act.title)}</span>
-                              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D9381E]" />
-                            </Link>
-                          ))}
+                            <span>
+                              {locale === 'ja'
+                                ? 'すべてのツアー・アクティビティを見る'
+                                : 'View All Tours & Other Activities'}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
                         </div>
-                      )}
+                      </div>
+
+                      {renderPreviewCard(activeActivityPreview, 'col-span-5')}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -780,84 +938,7 @@ export const Navbar: React.FC = () => {
                   </div>
 
                   {/* Column 3: Live Base Camp Preview */}
-                  {previewTrek ? (
-                    <div className="col-span-4 flex flex-col justify-between bg-[#EAECEF] p-5 sm:p-6">
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={previewTrek.id}
-                          initial={{ opacity: 0.4, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0.4, y: -4 }}
-                          transition={{ duration: 0.16 }}
-                          className="flex h-full flex-col justify-between"
-                        >
-                          <div>
-                            <div className="mb-3 flex items-center justify-between">
-                              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
-                                {t('atlasPreview')}
-                              </span>
-                              <span className="text-xs font-semibold text-slate-500 tabular-nums">
-                                {previewTrek.maxAltitudeM.toLocaleString()}m
-                              </span>
-                            </div>
-                            <div className="relative h-40 w-full overflow-hidden rounded-md border border-slate-200 bg-[#0F1B2E] shadow-sm">
-                              {isCustomPhotoUrl(previewTrek.heroImage) ? (
-                                <img
-                                  src={resolveMediaUrl(previewTrek.heroImage)}
-                                  alt={lt(previewTrek.title)}
-                                  onError={handleImageError}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <PhotoPlaceholderFrame title={lt(previewTrek.title)} />
-                              )}
-                              <div className="absolute bottom-2 left-2 rounded-md bg-[#080B12]/85 px-2.5 py-1 text-[12px] text-[#E6B85C] backdrop-blur-sm tabular-nums">
-                                {previewTrek.gpsCoordinates}
-                              </div>
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                              <span className="rounded-md border border-[#C69214]/35 bg-[#FDF8EC] px-2.5 py-0.5 text-[12px] font-medium text-[#9A6B16]">
-                                {lt(previewTrek.kigoBadge)}
-                              </span>
-                              <span className="rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#0F1B2E] tabular-nums">
-                                {formatPrice(
-                                  fromPrice(previewTrek).usd,
-                                  fromPrice(previewTrek).jpy,
-                                )}
-                              </span>
-                            </div>
-                            <p className="mt-2.5 line-clamp-2 text-[14px] leading-relaxed text-slate-600">
-                              {lt(previewTrek.subtitle)}
-                            </p>
-                          </div>
-
-                          <Link
-                            to={`/trek/${previewTrek.slug}`}
-                            className="mt-4 flex items-center justify-between rounded-md bg-[#D9381E] px-4 py-2.5 text-[13px] font-semibold text-[#F8FAFC] shadow-[0_8px_20px_rgba(217,56,30,0.25)] transition-colors hover:bg-[#B91C1C]"
-                          >
-                            <span>{t('atlasOpenDossier')}</span>
-                            <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-                  ) : (
-                  <div className="col-span-4 flex flex-col justify-center bg-[#EAECEF] p-6">
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
-                      {locale === 'ja' ? '遠征アーカイブ' : 'EXPEDITION ARCHIVE'}
-                    </div>
-                    <p className="mt-2 font-serif text-xl text-[#0F1B2E]">
-                      {locale === 'ja'
-                        ? '2027年 ヒマラヤ遠征記録 — 準備中'
-                        : '2027 Himalayan Dossiers — Preparing Field Ledgers'}
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                      {locale === 'ja'
-                        ? 'ルート詳細は現在公開準備中です。'
-                        : 'Published routes will appear here automatically.'}
-                    </p>
-                  </div>
-                  )}
+                  {renderPreviewCard(previewTrek, 'col-span-4')}
                 </div>
               </motion.div>
             </div>

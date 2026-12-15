@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   Edit3,
+  FileText,
   Globe,
   HelpCircle,
   KeyRound,
@@ -57,6 +58,7 @@ import { LivePageEditorPanel } from '../components/dispatch/LivePageEditorPanel'
 import {
   HomeFaqManagerPanel,
   JournalManagerPanel,
+  LegalDocsManagerPanel,
   SiteSectionsEditor,
 } from '../components/dispatch/SiteContentCmsPanels';
 import type {
@@ -80,6 +82,7 @@ type ConsoleTab =
   | 'categories'
   | 'expeditions'
   | 'site-sections'
+  | 'legal-docs'
   | 'journal'
   | 'faqs'
   | 'bookings'
@@ -551,6 +554,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
             { id: 'categories' as ConsoleTab, label: 'Categories & Treks', icon: Layers },
             { id: 'expeditions' as ConsoleTab, label: '1. Expeditions, Tours & Flights', icon: Calendar },
             { id: 'site-sections' as ConsoleTab, label: '2. Home Page & Global Sections', icon: Globe },
+            { id: 'legal-docs' as ConsoleTab, label: 'Legal Docs', icon: FileText },
             { id: 'journal' as ConsoleTab, label: '3. Himalayan Journal (Blogs)', icon: BookOpen },
             { id: 'faqs' as ConsoleTab, label: '4. Home FAQs', icon: HelpCircle },
             { id: 'bookings' as ConsoleTab, label: '5. Bookings & Inquiries', icon: ClipboardList },
@@ -922,6 +926,15 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
         {/* Tab 2: Home Page & Global Sections */}
         {activeTab === 'site-sections' && (
           <SiteSectionsEditor
+            sections={siteSections}
+            onSaved={async () => setSiteSections(await fetchDispatchSiteSections())}
+            onToast={showToast}
+          />
+        )}
+
+        {/* Legal Documents Uploader */}
+        {activeTab === 'legal-docs' && (
+          <LegalDocsManagerPanel
             sections={siteSections}
             onSaved={async () => setSiteSections(await fetchDispatchSiteSections())}
             onToast={showToast}

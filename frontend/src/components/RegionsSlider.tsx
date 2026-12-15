@@ -14,6 +14,35 @@ import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { EditableImageSlot } from './EditableImageSlot';
 import { PhotoPlaceholderFrame } from './PhotoPlaceholderFrame';
 
+function getRegionTargetHref(slug: string, groupType?: string): { isTourOrActivity: boolean; targetHref: string } {
+  const s = slug.toLowerCase();
+  if (
+    groupType === 'activity-category' ||
+    s.includes('tour') ||
+    s.includes('flight') ||
+    s.includes('jeep') ||
+    s.includes('cultural') ||
+    s.includes('heritage') ||
+    s.includes('activit')
+  ) {
+    return {
+      isTourOrActivity: true,
+      targetHref: `/tours-and-activities?category=${encodeURIComponent(slug)}`,
+    };
+  }
+  let regionKey = 'everest';
+  if (s.includes('annapurna')) regionKey = 'annapurna';
+  else if (s.includes('langtang')) regionKey = 'langtang';
+  else if (s.includes('manaslu') || s.includes('mustang') || s.includes('restricted')) regionKey = 'manaslu';
+  else if (s.includes('kanchenjunga') || s.includes('makalu')) regionKey = 'kanchenjunga';
+  else if (s.includes('dhaulagiri') || s.includes('dolpo')) regionKey = 'dhaulagiri';
+  else if (s.includes('everest') || s.includes('khumbu')) regionKey = 'everest';
+  return {
+    isTourOrActivity: false,
+    targetHref: `/treks?region=${encodeURIComponent(regionKey)}`,
+  };
+}
+
 export const RegionsSlider: React.FC = () => {
   const { locale, t, lt } = useLocale();
   const railRef = useRef<HTMLDivElement>(null);
@@ -51,6 +80,7 @@ export const RegionsSlider: React.FC = () => {
               e.slug.includes(slugPrefix),
           );
           const liveHero = matchedExps.find((e) => isCustomPhotoUrl(e.heroImage))?.heroImage;
+          const navTarget = getRegionTargetHref(cat.slug, cat.groupType);
           return {
             id: cat.slug,
             name: { ja: cat.nameJa, en: cat.nameEn },
@@ -67,12 +97,14 @@ export const RegionsSlider: React.FC = () => {
             },
             imageUrl: regionImages[cat.slug] || cat.heroImage || liveHero || '',
             matchedExps,
+            ...navTarget,
           };
         })
       : regions.map((r) => {
           const matchedExps = expeditions.filter(
             (e) => e.region === r.id || e.slug.includes(r.id.split('-')[0]),
           );
+          const navTarget = getRegionTargetHref(r.id);
           return {
             id: r.id,
             name: r.name,
@@ -82,6 +114,7 @@ export const RegionsSlider: React.FC = () => {
             description: r.description,
             imageUrl: regionImages[r.id] || r.imageUrl,
             matchedExps,
+            ...navTarget,
           };
         });
 
@@ -154,7 +187,6 @@ export const RegionsSlider: React.FC = () => {
         >
           {cards.map((region, idx) => {
             const imgUrl = regionImages[region.id] || region.imageUrl;
-            const firstMatch = region.matchedExps[0];
             return (
             <article
               key={region.id}
@@ -207,35 +239,37 @@ export const RegionsSlider: React.FC = () => {
                 </div>
               </EditableImageSlot>
 
-              <div className="flex flex-1 flex-col justify-between p-6">
+                <div className="flex flex-1 flex-col justify-between p-6">
                 <div>
                   <div className="text-[13px] font-medium text-[#9A6B16]">
                     {lt(region.bestSeason)}
                   </div>
-                  <h3
-                    className={`mt-1.5 text-2xl font-semibold text-[#0F1B2E] ${
-                      locale === 'ja' ? 'font-mincho' : 'font-serif'
-                    }`}
-                  >
-                    {lt(region.name)}
-                  </h3>
+                  <Link to={region.targetHref} className="block">
+                    <h3
+                      className={`mt-1.5 text-2xl font-semibold text-[#0F1B2E] transition-colors group-hover:text-[#D9381E] ${
+                        locale === 'ja' ? 'font-mincho' : 'font-serif'
+                      }`}
+                    >
+                      {lt(region.name)}
+                    </h3>
+                  </Link>
                   <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">
                     {lt(region.description)}
                   </p>
                 </div>
 
                 <Link
-                  to={firstMatch ? `/trek/${firstMatch.slug}` : '/#expeditions'}
+                  to={region.targetHref}
                   className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[13px] font-medium text-[#0F1B2E] transition-colors group-hover:text-[#D9381E]"
                 >
                   <span>
-                    {firstMatch
+                    {region.isTourOrActivity
                       ? locale === 'ja'
-                        ? '遠征ドシエを開く'
-                        : 'Open Dossier'
+                        ? 'ツアー・体験一覧を見る'
+                        : 'View Tours & Activities'
                       : locale === 'ja'
-                        ? '全ルート一覧を見る'
-                        : 'View All Routes'}
+                        ? 'この地域のトレックを見る'
+                        : 'View Treks'}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
