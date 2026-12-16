@@ -34,14 +34,19 @@ export const Footer: React.FC = () => {
       ? (footerContact[key] as string)
       : fallback;
 
-  const waDigits = fStr('whatsappNumber', '9779851184920').replace(/[^\d]/g, '') || '9779851184920';
+  const waDigits = fStr('whatsappNumber', '9779749491544').replace(/[^\d]/g, '') || '9779749491544';
   const whatsappUrl =
     `https://wa.me/${waDigits}?text=` +
     encodeURIComponent(
       'Hello Himalaya Keshiki (ヒマラヤ景色), I would like to inquire about a 2027 Himalayan expedition.',
     );
-  const lineHandle = fStr('lineHandle', '@himalayakeshiki').replace(/^@/, '');
-  const lineUrl = `https://line.me/R/ti/p/@${lineHandle}`;
+  const customLineUrl = fStr('lineUrl', '');
+  const lineHandle = fStr('lineHandle', '').replace(/^@/, '');
+  const lineUrl = customLineUrl
+    ? customLineUrl
+    : lineHandle && lineHandle !== 'himalayakeshiki'
+      ? `https://line.me/R/ti/p/@${lineHandle}`
+      : 'https://line.me/ti/p/MP3wDzZ8d8';
 
   const flagshipRoutes = expeditions.slice(0, 5);
 
@@ -400,7 +405,7 @@ export const Footer: React.FC = () => {
                   </span>
                 </div>
                 <div className="pl-5 text-[13px] text-slate-500 tabular-nums">
-                  {fStr('coordinates', '27°42\'54"N 85°18\'44"E')} · {fStr('phone', '+977 985-1184920')}
+                  {fStr('coordinates', '27°42\'54"N 85°18\'44"E')} · {fStr('phone', '+977 974-9491544')}
                 </div>
               </div>
 

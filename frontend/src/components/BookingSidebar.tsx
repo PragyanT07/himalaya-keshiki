@@ -160,13 +160,13 @@ export const BookingSidebar: React.FC<BookingSidebarProps> = ({
       ? `【ヒマラヤ景色 2027年遠征見積】\nコース: ${expedition.title.ja}\n希望出発日: ${selectedDeparture?.startDate ?? '相談'}\n人数帯: ${lt(tierMeta.title)} (${tierMeta.discountPct > 0 ? `${tierMeta.discountPct}%割引` : '標準'})\nオプション: ${addOnNames || 'なし'}\n概算(${currency}): ${formatPrice(perPersonUsd, perPersonJpy)} /名`
       : `[Himalaya Keshiki 2027 Dispatch]\nExpedition: ${expedition.title.en}\nDeparture: ${selectedDeparture?.startDate ?? 'Flexible'}\nGroup Tier: ${lt(tierMeta.title)}${tierMeta.discountPct > 0 ? ` (Save ${tierMeta.discountPct}%)` : ''}\nAdd-ons: ${addOnNames || 'None'}\nEstimate (${currency}): ${formatPrice(perPersonUsd, perPersonJpy)} /person`;
 
-  const whatsappLink = `https://wa.me/9779851184920?text=${encodeURIComponent(prefilledMessage)}`;
-  const lineLink = `https://line.me/R/msg/text/?${encodeURIComponent(prefilledMessage)}`;
+  const whatsappLink = `https://wa.me/9779749491544?text=${encodeURIComponent(prefilledMessage)}`;
+  const lineLink = 'https://line.me/ti/p/MP3wDzZ8d8';
 
   return (
-    <div className="overflow-visible rounded-lg border border-slate-200/90 bg-white shadow-[0_20px_50px_rgba(15,27,46,0.08)] lg:sticky lg:top-36">
+    <div className="rounded-lg border border-slate-200/90 bg-white shadow-[0_20px_50px_rgba(15,27,46,0.08)] lg:sticky lg:top-28 lg:flex lg:max-h-[calc(100vh-8rem)] lg:flex-col lg:overflow-hidden">
       {/* Warm Urushi & Slate Top Price Banner */}
-      <div className="rounded-t-lg bg-[#11192E] p-6 text-white">
+      <div className="shrink-0 rounded-t-lg bg-[#11192E] p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[13px] font-medium text-slate-300">
             {locale === 'ja' ? '1名様あたり概算' : 'Per Person Rate'}
@@ -196,7 +196,7 @@ export const BookingSidebar: React.FC<BookingSidebarProps> = ({
         </div>
       </div>
 
-      <div className="space-y-5 p-6">
+      <div className="keshiki-scrollbar space-y-5 p-5 lg:flex-1 lg:overflow-y-auto">
         {/* 2x2 Interactive Group Size & Discount Selector */}
         <div>
           <div className="text-[13px] font-semibold text-[#0F1B2E]">
@@ -345,38 +345,40 @@ export const BookingSidebar: React.FC<BookingSidebarProps> = ({
               : '15% Deposit to Lock Lukla Flights · Free Lifetime Date Change · 24/7 Thamel Desk'}
           </span>
         </div>
+      </div>
 
-        {/* Action Stack */}
-        <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={onOpenReserveModal}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-[#D9381E] px-4 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(217,56,30,0.28)] transition-colors hover:bg-[#B91C1C]"
-          >
-            <CalendarCheck className="h-4 w-4" />
-            <span>
-              {locale === 'ja' ? '遠征席を仮予約する' : 'Reserve Expedition Spot'}
-            </span>
-          </button>
+      {/* Pinned Action Stack */}
+      <div className="shrink-0 space-y-2 border-t border-slate-100 bg-white p-5">
+        <button
+          type="button"
+          onClick={onOpenReserveModal}
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-[#D9381E] px-4 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(217,56,30,0.28)] transition-colors hover:bg-[#B91C1C]"
+        >
+          <CalendarCheck className="h-4 w-4" />
+          <span>
+            {locale === 'ja' ? '遠征席を仮予約する' : 'Reserve Expedition Spot'}
+          </span>
+        </button>
 
+        <div className="grid grid-cols-2 gap-2">
           <a
             href={whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-[#128C7E] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0e7267]"
+            className="flex w-full items-center justify-center gap-1.5 rounded-md bg-[#16A34A] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#15803D]"
           >
-            <MessageCircle className="h-4 w-4" />
-            <span>{locale === 'ja' ? 'WhatsAppで予約相談' : 'Book via WhatsApp'}</span>
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>{locale === 'ja' ? 'WhatsApp' : 'WhatsApp'}</span>
           </a>
 
           <a
             href={lineLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-slate-200 bg-[#F8FAFC] px-4 py-2.5 text-sm font-medium text-[#0F1B2E] transition-colors hover:bg-slate-100"
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F1B2E] transition-colors hover:bg-slate-100"
           >
-            <MessageCircle className="h-4 w-4 text-[#0E1729]" />
-            <span>{locale === 'ja' ? 'LINEで相談する' : 'Consult via LINE'}</span>
+            <MessageCircle className="h-3.5 w-3.5 text-[#0E1729]" />
+            <span>{locale === 'ja' ? 'LINE相談' : 'LINE'}</span>
           </a>
         </div>
       </div>

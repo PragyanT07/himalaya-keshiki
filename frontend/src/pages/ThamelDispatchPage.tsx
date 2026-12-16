@@ -16,10 +16,12 @@ import {
   Mail,
   Plus,
   RefreshCw,
+  Search,
   Shield,
   Trash2,
   UploadCloud,
   Users,
+  X,
 } from 'lucide-react';
 import {
   authenticateDispatch,
@@ -114,7 +116,12 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
   );
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingFilter, setBookingFilter] = useState<'All' | BookingStatus>('All');
+  const [bookingQuery, setBookingQuery] = useState('');
   const [expeditionSubTab, setExpeditionSubTab] = useState<'all' | 'trek' | 'activities' | 'tour'>('all');
+  const [expeditionQuery, setExpeditionQuery] = useState('');
+  const [expeditionRegionFilter, setExpeditionRegionFilter] = useState<string>('all');
+  const [expeditionStatusFilter, setExpeditionStatusFilter] = useState<'all' | 'PUBLISHED' | 'DRAFT'>('all');
+  const [expeditionGradeFilter, setExpeditionGradeFilter] = useState<'all' | 'II' | 'IV' | 'IV+'>('all');
   const [dirtyRows, setDirtyRows] = useState<
     Record<string, { exp: Expedition; usd: number; jpy: number; departureId: string; spots: number }>
   >({});
@@ -470,10 +477,14 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
     );
   }
 
-  const visibleBookings =
-    bookingFilter === 'All'
-      ? bookings
-      : bookings.filter((b) => b.status === bookingFilter);
+  const visibleBookings = bookings.filter((b) => {
+    if (bookingFilter !== 'All' && b.status !== bookingFilter) return false;
+    const q = bookingQuery.trim().toLowerCase();
+    if (!q) return true;
+    return `${b.guestName} ${b.guestEmail} ${b.referenceId} ${b.expeditionSlug}`
+      .toLowerCase()
+      .includes(q);
+  });
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-[#0F1B2E]">
@@ -625,7 +636,28 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
               <h2 className="font-serif text-2xl font-medium text-[#0F1B2E]">
                 Incoming Reservations ({visibleBookings.length})
               </h2>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-1.5">
+                  <Search className="h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={bookingQuery}
+                    onChange={(e) => setBookingQuery(e.target.value)}
+                    placeholder="Search guest, email, ref..."
+                    className="w-44 bg-transparent text-xs text-[#0F1B2E] placeholder:text-slate-400 focus:outline-none sm:w-56"
+                  />
+                  {bookingQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setBookingQuery('')}
+                      aria-label="Clear booking search"
+                      className="text-slate-400 hover:text-[#0F1B2E]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
                 {(['All', 'Pending', 'Flight Held', 'Confirmed'] as const).map((status) => (
                   <button
                     key={status}
@@ -640,6 +672,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
                     {status}
                   </button>
                 ))}
+                </div>
               </div>
             </div>
 
@@ -705,7 +738,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
           const trekList = expeditions.filter((e) => classifyGroup(e) === 'trek');
           const activityList = expeditions.filter((e) => classifyGroup(e) === 'activities');
           const tourList = expeditions.filter((e) => classifyGroup(e) === 'tour');
-          const visibleExpeditions =
+          const baseList =
             expeditionSubTab === 'trek'
               ? trekList
               : expeditionSubTab === 'activities'
@@ -713,6 +746,37 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
                 : expeditionSubTab === 'tour'
                   ? tourList
                   : expeditions;
+          const regionOptions = Array.from(
+            new Set(
+              expeditions
+                .map((e) => e.region || e.category || '')
+                .filter(Boolean),
+            ),
+          ).sort();
+          const expQ = expeditionQuery.trim().toLowerCase();
+          const visibleExpeditions = baseList.filter((exp) => {
+            if (expeditionRegionFilter !== 'all') {
+              const rMatch =
+                exp.region === expeditionRegionFilter || exp.category === expeditionRegionFilter;
+              if (!rMatch) return false;
+            }
+            if (expeditionStatusFilter !== 'all') {
+              const st = exp.status ?? 'PUBLISHED';
+              if (st !== expeditionStatusFilter) return false;
+            }
+            if (expeditionGradeFilter !== 'all' && exp.grade !== expeditionGradeFilter) {
+              return false;
+            }
+            if (!expQ) return true;
+            const hay = `${exp.title.en} ${exp.title.ja} ${exp.slug} ${exp.region} ${exp.category ?? ''} ${exp.navGroup ?? ''} ${exp.maxAltitudeM}`
+              .toLowerCase();
+            return hay.includes(expQ);
+          });
+          const hasExpFilters =
+            Boolean(expQ) ||
+            expeditionRegionFilter !== 'all' ||
+            expeditionStatusFilter !== 'all' ||
+            expeditionGradeFilter !== 'all';
           const dirtyCount = Object.keys(dirtyRows).length;
 
           const handleSaveAllRows = async () => {
@@ -866,7 +930,98 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
               ))}
             </div>
 
-            {visibleExpeditions.map((exp) => {
+            {/* Search & Filters Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+              <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2">
+                <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  value={expeditionQuery}
+                  onChange={(e) => setExpeditionQuery(e.target.value)}
+                  placeholder="Search by title, slug, region, or altitude..."
+                  className="w-full bg-transparent text-sm text-[#0F1B2E] placeholder:text-slate-400 focus:outline-none"
+                />
+                {expeditionQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setExpeditionQuery('')}
+                    aria-label="Clear search"
+                    className="text-slate-400 hover:text-[#0F1B2E]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={expeditionRegionFilter}
+                  onChange={(e) => setExpeditionRegionFilter(e.target.value)}
+                  aria-label="Filter by region"
+                  className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F1B2E]"
+                >
+                  <option value="all">All Regions</option>
+                  {regionOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={expeditionStatusFilter}
+                  onChange={(e) =>
+                    setExpeditionStatusFilter(e.target.value as 'all' | 'PUBLISHED' | 'DRAFT')
+                  }
+                  aria-label="Filter by status"
+                  className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F1B2E]"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="PUBLISHED">Published</option>
+                  <option value="DRAFT">Draft</option>
+                </select>
+
+                <select
+                  value={expeditionGradeFilter}
+                  onChange={(e) =>
+                    setExpeditionGradeFilter(e.target.value as 'all' | 'II' | 'IV' | 'IV+')
+                  }
+                  aria-label="Filter by grade"
+                  className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F1B2E]"
+                >
+                  <option value="all">All Grades</option>
+                  <option value="II">Grade II</option>
+                  <option value="IV">Grade IV</option>
+                  <option value="IV+">Grade IV+</option>
+                </select>
+
+                {hasExpFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpeditionQuery('');
+                      setExpeditionRegionFilter('all');
+                      setExpeditionStatusFilter('all');
+                      setExpeditionGradeFilter('all');
+                    }}
+                    className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#D9381E] hover:bg-[#FDF2F0]"
+                  >
+                    Reset
+                  </button>
+                )}
+
+                <span className="px-1 text-xs font-semibold text-slate-500 tabular-nums">
+                  {visibleExpeditions.length} / {baseList.length}
+                </span>
+              </div>
+            </div>
+
+            {visibleExpeditions.length === 0 ? (
+              <div className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                No matching offerings found. Try clearing your search or filters.
+              </div>
+            ) : (
+              visibleExpeditions.map((exp) => {
               const solo = exp.pricingTiers.find((t) => t.groupSize === '1') ?? exp.pricingTiers[0];
               const firstDep = exp.departures2027[0];
               return (
@@ -918,7 +1073,7 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
                   }
                 />
               );
-            })}
+            }))}
           </div>
           );
         })()}

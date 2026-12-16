@@ -9,9 +9,11 @@ import {
   Loader2,
   Mountain,
   Save,
+  Search,
   Trash2,
   Type,
   Upload,
+  X,
 } from 'lucide-react';
 import { useCurator } from '../../context/CuratorContext';
 import {
@@ -59,6 +61,7 @@ export const LivePageEditorPanel: React.FC<LivePageEditorPanelProps> = ({
   const { setPhotoEditMode, setTextEditMode } = useCurator();
 
   const [subTab, setSubTab] = useState<LiveSubTab>('dossier');
+  const [dossierQuery, setDossierQuery] = useState('');
   const [selectedExpId, setSelectedExpId] = useState<string>(expeditions[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -342,20 +345,50 @@ export const LivePageEditorPanel: React.FC<LivePageEditorPanelProps> = ({
           ) : (
             <form onSubmit={(e) => void handleSaveDossierChanges(e)} className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-4">
-                <div className="min-w-[260px] flex-1">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Select Live Offering to Edit
-                  </label>
+                <div className="min-w-[260px] flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Select Live Offering to Edit
+                    </label>
+                    <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1">
+                      <Search className="h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        type="text"
+                        value={dossierQuery}
+                        onChange={(e) => setDossierQuery(e.target.value)}
+                        placeholder="Filter offerings..."
+                        className="w-40 bg-transparent text-xs text-[#0F1B2E] placeholder:text-slate-400 focus:outline-none"
+                      />
+                      {dossierQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setDossierQuery('')}
+                          aria-label="Clear offering filter"
+                          className="text-slate-400 hover:text-[#0F1B2E]"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   <select
                     value={selectedExp.id}
                     onChange={(e) => setSelectedExpId(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#0F1B2E]"
+                    className="w-full rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#0F1B2E]"
                   >
-                    {expeditions.map((exp) => (
-                      <option key={exp.id} value={exp.id}>
-                        {exp.title.en} ({exp.navGroup || 'Trekking'})
-                      </option>
-                    ))}
+                    {expeditions
+                      .filter((exp) => {
+                        const q = dossierQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${exp.title.en} ${exp.title.ja} ${exp.slug} ${exp.navGroup ?? ''}`
+                          .toLowerCase()
+                          .includes(q);
+                      })
+                      .map((exp) => (
+                        <option key={exp.id} value={exp.id}>
+                          {exp.title.en} ({exp.navGroup || 'Trekking'})
+                        </option>
+                      ))}
                   </select>
                 </div>
 

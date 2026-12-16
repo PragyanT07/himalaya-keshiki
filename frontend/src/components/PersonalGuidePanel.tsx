@@ -49,14 +49,14 @@ export const PersonalGuidePanel: React.FC<PersonalGuidePanelProps> = ({
   const portraitUrl = overridePortrait || guide.portraitUrl;
 
   const whatsappDirectUrl =
-    'https://wa.me/9779851184920?text=' +
+    'https://wa.me/9779749491544?text=' +
     encodeURIComponent(
       locale === 'ja'
         ? `【ヒマラヤ景色 専属ガイド相談】担当ガイド「${guide.name}」さんへ${expeditionTitle ? `（${expeditionTitle}）` : ''}について直接質問があります。`
         : `[Himalaya Keshiki Direct Guide Inquiry] Hello ${guide.name}, I would like to ask about ${expeditionTitle ?? 'an upcoming Himalayan expedition'}.`,
     );
 
-  const lineDirectUrl = 'https://line.me/R/ti/p/@himalayakeshiki';
+  const lineDirectUrl = 'https://line.me/ti/p/MP3wDzZ8d8';
 
   const card = (
     <div

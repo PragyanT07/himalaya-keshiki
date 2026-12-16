@@ -25,7 +25,7 @@ export const PrivateExpeditionBanner: React.FC<PrivateExpeditionBannerProps> = (
     (typeof sectionData?.imageUrl === 'string' ? sectionData.imageUrl : '');
 
   const whatsappCustomUrl =
-    'https://wa.me/9779851184920?text=' +
+    'https://wa.me/9779749491544?text=' +
     encodeURIComponent(
       locale === 'ja'
         ? '【ヒマラヤ景色 カスタム遠征相談】日程・貸切ガイド・ヘリ下山等のカスタマイズについて相談希望です。'

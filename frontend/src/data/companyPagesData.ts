@@ -253,7 +253,7 @@ export const COMPANY_PAGES: CompanyPageContent[] = [
       },
     ],
     ctaLabel: { ja: 'WhatsAppで提携を相談する', en: 'Contact Partner Desk on WhatsApp' },
-    ctaTo: 'https://wa.me/9779851184920',
+    ctaTo: 'https://wa.me/9779749491544',
   },
   {
     slug: 'terms-and-conditions',

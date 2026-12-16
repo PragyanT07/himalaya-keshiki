@@ -34,7 +34,7 @@ export const HomePage: React.FC = () => {
         '@type': 'TravelAgency',
         name: 'Himalaya Keshiki (ヒマラヤ景色)',
         url: 'https://himalayakeshiki.com/',
-        telephone: '+977-985-1184920',
+        telephone: '+977-974-9491544',
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'Kwabahal, Thamel Marg, Ward 26',
