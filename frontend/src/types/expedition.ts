@@ -201,6 +201,7 @@ export interface PhotoAlbumItem {
   title: LocalizedText;
   location: LocalizedText;
   altitudeM: number;
+  caption?: LocalizedText;
   imageUrl: string;
 }
 

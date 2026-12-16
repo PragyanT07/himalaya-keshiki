@@ -58,8 +58,16 @@ export const PhotoAlbumsSection: React.FC = () => {
   useEffect(() => {
     void loadAlbums();
     const onMediaUpdated = () => void loadAlbums();
+    const onSiteUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ key?: string }>).detail;
+      if (detail?.key === 'gallery_archive') void loadAlbums();
+    };
     window.addEventListener('hk-media-updated', onMediaUpdated);
-    return () => window.removeEventListener('hk-media-updated', onMediaUpdated);
+    window.addEventListener('hk-site-content-updated', onSiteUpdated);
+    return () => {
+      window.removeEventListener('hk-media-updated', onMediaUpdated);
+      window.removeEventListener('hk-site-content-updated', onSiteUpdated);
+    };
   }, []);
 
   useEffect(() => {

@@ -1,5 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, FileText, Plus, Save, Trash2, Upload } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  FileText,
+  ImagePlus,
+  Images,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   createHomeFaq,
   createJournalPost,
@@ -13,14 +24,17 @@ import {
   updateJournalPost,
   updateSiteSection,
   uploadDocumentFiles,
+  uploadMediaFiles,
   type LegalDocumentItem,
 } from '../../services/api';
 import type {
   Expedition,
   HomeFaqRecord,
   JournalPostRecord,
+  PhotoAlbumItem,
   SiteSectionRecord,
 } from '../../types/api';
+import { handleImageError } from '../../utils/media';
 import { BlogRichEditor } from './BlogRichEditor';
 
 export const SiteSectionsEditor: React.FC<{
@@ -864,6 +878,396 @@ export const LegalDocsManagerPanel: React.FC<{
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+const ARCHIVE_REGIONS = [
+  { id: 'khumbu', en: 'Khumbu · Everest', ja: 'クンブ・エベレスト' },
+  { id: 'annapurna', en: 'Annapurna', ja: 'アンナプルナ' },
+  { id: 'manaslu', en: 'Manaslu', ja: 'マナスル' },
+  { id: 'langtang', en: 'Langtang', ja: 'ランタン' },
+];
+
+export const GalleryArchiveManagerPanel: React.FC<{
+  sections: SiteSectionRecord[];
+  onSaved: () => void;
+  onToast: (msg: string) => void;
+}> = ({ sections, onSaved, onToast }) => {
+  const parseAlbums = (sec?: SiteSectionRecord): PhotoAlbumItem[] => {
+    const raw = (sec?.data as { albums?: unknown } | undefined)?.albums;
+    if (!Array.isArray(raw)) return [];
+    return (raw as Array<Record<string, unknown>>).map((a, idx) => ({
+      id: String(a.id ?? `plate-${idx}`),
+      title: (a.title as { ja: string; en: string }) ?? { ja: 'ヒマラヤ記録', en: 'Himalayan Plate' },
+      location: (a.location as { ja: string; en: string }) ?? { ja: 'クンブ・エベレスト', en: 'Khumbu · Everest' },
+      altitudeM: Number(a.altitudeM ?? 5000),
+      caption: (a.caption as { ja: string; en: string }) ?? { ja: '現地アーカイブ', en: 'Field archive photograph' },
+      imageUrl: String(a.imageUrl ?? ''),
+    }));
+  };
+
+  const [albums, setAlbums] = useState<PhotoAlbumItem[]>(() =>
+    parseAlbums(sections.find((s) => s.key === 'gallery_archive')),
+  );
+  const [defaultRegion, setDefaultRegion] = useState<string>('khumbu');
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAlbums(parseAlbums(sections.find((s) => s.key === 'gallery_archive')));
+  }, [sections]);
+
+  const persistAlbums = async (nextAlbums: PhotoAlbumItem[], msg: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const payload = { albums: nextAlbums };
+      await updateSiteSection('gallery_archive', payload, 'Photographic Archive Plates');
+      window.dispatchEvent(
+        new CustomEvent('hk-site-content-updated', {
+          detail: { key: 'gallery_archive', data: payload },
+        }),
+      );
+      window.dispatchEvent(new CustomEvent('hk-media-updated'));
+      onSaved();
+      onToast(msg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save gallery');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadNewPhotos = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const files = Array.from(fileList);
+      const uploaded = await uploadMediaFiles(files, 'gallery');
+      const regionMeta = ARCHIVE_REGIONS.find((r) => r.id === defaultRegion) ?? ARCHIVE_REGIONS[0];
+      const created: PhotoAlbumItem[] = uploaded.files.map((f) => {
+        const cleanTitle = f.originalName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          id: `plate-${crypto.randomUUID().slice(0, 8)}`,
+          title: {
+            en: cleanTitle || 'Himalayan Ridge Plate',
+            ja: cleanTitle || 'ヒマラヤ記録写真',
+          },
+          location: { en: regionMeta.en, ja: regionMeta.ja },
+          altitudeM: 5200,
+          caption: {
+            en: 'Captured on trail by Himalaya Keshiki expedition leaders.',
+            ja: 'ヒマラヤ景色ガイド隊による現地撮影アーカイブ。',
+          },
+          imageUrl: f.url,
+        };
+      });
+      const nextAlbums = [...albums, ...created];
+      setAlbums(nextAlbums);
+      await persistAlbums(nextAlbums, `Added ${created.length} photo(s) to Photographic Archive!`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Photo upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleReplaceSinglePhoto = async (albumId: string, fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const uploaded = await uploadMediaFiles([fileList[0]], 'gallery');
+      const nextUrl = uploaded.files[0]?.url;
+      if (!nextUrl) return;
+      const oldUrl = albums.find((a) => a.id === albumId)?.imageUrl;
+      const nextAlbums = albums.map((a) => (a.id === albumId ? { ...a, imageUrl: nextUrl } : a));
+      setAlbums(nextAlbums);
+      await persistAlbums(nextAlbums, 'Updated gallery plate photo!');
+      if (oldUrl && oldUrl.startsWith('/uploads/')) {
+        deleteMediaFile(oldUrl).catch(() => {});
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Replace failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const movePlate = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= albums.length) return;
+    const copy = [...albums];
+    const [item] = copy.splice(index, 1);
+    copy.splice(target, 0, item);
+    setAlbums(copy);
+  };
+
+  const handleDeletePlate = async (album: PhotoAlbumItem) => {
+    const nextAlbums = albums.filter((a) => a.id !== album.id);
+    setAlbums(nextAlbums);
+    await persistAlbums(nextAlbums, `Removed "${album.title.en}"`);
+    if (album.imageUrl.startsWith('/uploads/')) {
+      deleteMediaFile(album.imageUrl).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Drag & Drop Upload Zone */}
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h3 className="font-serif text-xl font-medium text-[#0F1B2E]">
+              Photographic Archive Gallery Uploader ({albums.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Upload, reorder, caption, and tag high-resolution photos for the Homepage Photographic Archive. Plate #1 appears as the large featured photo.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={defaultRegion}
+              onChange={(e) => setDefaultRegion(e.target.value)}
+              aria-label="Default region tag for new uploads"
+              className="rounded-md border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F1B2E]"
+            >
+              {ARCHIVE_REGIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  Tag: {r.en}
+                </option>
+              ))}
+            </select>
+
+            {albums.length > 0 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void persistAlbums(albums, 'Saved gallery order & captions!')}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0E1729] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D9381E] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Gallery Changes'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Drag & Drop Dropzone */}
+        <label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            void handleUploadNewPhotos(e.dataTransfer.files);
+          }}
+          className={`mt-5 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
+            dragOver
+              ? 'border-[#D9381E] bg-[#FDF2F0]/60'
+              : 'border-slate-300 bg-[#F8FAFC] hover:border-[#D9381E]/60 hover:bg-white'
+          }`}
+        >
+          <ImagePlus className="h-9 w-9 text-[#D9381E]" />
+          <div className="mt-2.5 text-sm font-semibold text-[#0F1B2E]">
+            {uploading
+              ? 'Uploading & optimizing photos...'
+              : 'Drag & drop gallery photos here, or click to browse'}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Select up to 12 photos at once (JPEG, PNG, WEBP, AVIF · up to 2400px crisp WebP)
+          </p>
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            disabled={uploading}
+            onChange={(e) => {
+              void handleUploadNewPhotos(e.target.files);
+              e.target.value = '';
+            }}
+            className="sr-only"
+          />
+        </label>
+
+        {error && (
+          <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Gallery Plates Grid */}
+      {albums.length === 0 ? (
+        <div className="rounded-lg border border-slate-200 bg-white p-12 text-center shadow-sm">
+          <Images className="mx-auto h-9 w-9 text-slate-400" />
+          <div className="mt-2 text-sm font-semibold text-[#0F1B2E]">No gallery photos uploaded yet</div>
+          <p className="mt-1 text-xs text-slate-500">
+            Upload photos using the dropzone above to populate the Homepage Photographic Archive.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {albums.map((album, idx) => (
+            <div
+              key={album.id}
+              className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-12">
+                <div className="relative h-48 bg-[#0E1729] sm:col-span-5 sm:h-auto">
+                  <img
+                    src={resolveMediaUrl(album.imageUrl)}
+                    alt={album.title.en}
+                    onError={handleImageError}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                    <span className="rounded bg-[#0E1729]/85 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      #{idx + 1}
+                    </span>
+                    {idx === 0 && (
+                      <span className="rounded bg-[#D9381E] px-2 py-0.5 text-[11px] font-semibold text-white">
+                        Featured Hero
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-3 p-4 sm:col-span-7">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => movePlate(idx, -1)}
+                        title="Move earlier"
+                        className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === albums.length - 1}
+                        onClick={() => movePlate(idx, 1)}
+                        title="Move later"
+                        className="rounded border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#0F1B2E] hover:bg-slate-100">
+                        <Upload className="h-3 w-3" />
+                        <span>Replace</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          disabled={uploading}
+                          onChange={(e) => {
+                            void handleReplaceSinglePhoto(album.id, e.target.files);
+                            e.target.value = '';
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeletePlate(album)}
+                        className="inline-flex items-center gap-1 rounded border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={album.title.en}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAlbums((prev) =>
+                          prev.map((p) =>
+                            p.id === album.id ? { ...p, title: { ...p.title, en: val } } : p,
+                          ),
+                        );
+                      }}
+                      placeholder="Title (EN)"
+                      className="rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#0F1B2E]"
+                    />
+                    <input
+                      type="text"
+                      value={album.title.ja}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAlbums((prev) =>
+                          prev.map((p) =>
+                            p.id === album.id ? { ...p, title: { ...p.title, ja: val } } : p,
+                          ),
+                        );
+                      }}
+                      placeholder="Title (JA)"
+                      className="rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#0F1B2E]"
+                    />
+                    <input
+                      type="text"
+                      value={album.location.en}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAlbums((prev) =>
+                          prev.map((p) =>
+                            p.id === album.id ? { ...p, location: { ...p.location, en: val } } : p,
+                          ),
+                        );
+                      }}
+                      placeholder="Location (e.g. Khumbu, Annapurna)"
+                      className="rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#0F1B2E]"
+                    />
+                    <input
+                      type="number"
+                      value={album.altitudeM}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setAlbums((prev) =>
+                          prev.map((p) => (p.id === album.id ? { ...p, altitudeM: val } : p)),
+                        );
+                      }}
+                      placeholder="Altitude (m)"
+                      className="rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#0F1B2E]"
+                    />
+                  </div>
+
+                  <input
+                    type="text"
+                    value={album.caption?.en ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAlbums((prev) =>
+                        prev.map((p) =>
+                          p.id === album.id
+                            ? { ...p, caption: { ja: p.caption?.ja ?? '', en: val } }
+                            : p,
+                        ),
+                      );
+                    }}
+                    placeholder="Photo caption..."
+                    className="w-full rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-slate-700"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
