@@ -146,6 +146,24 @@ export const BlogPage: React.FC = () => {
       : locale === 'ja'
         ? theme.subtitleJa
         : theme.subtitleEn,
+    activePost
+      ? {
+          canonicalPath: `/blog/${activePost.slug}`,
+          ogType: 'article',
+          imageUrl: activePost.heroImage,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: locale === 'ja' ? activePost.titleJa : activePost.titleEn,
+            description: locale === 'ja' ? activePost.excerptJa : activePost.excerptEn,
+            url: `https://himalayakeshiki.com/blog/${activePost.slug}`,
+            publisher: {
+              '@type': 'Organization',
+              name: 'Himalaya Keshiki',
+            },
+          },
+        }
+      : { canonicalPath: '/blog', ogType: 'website' },
   );
 
   const categories = useMemo(() => {

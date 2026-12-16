@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /thamel-dispatch
+Disallow: /dev-studio
+
+Sitemap: https://himalayakeshiki.com/sitemap.xml

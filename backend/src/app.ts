@@ -70,10 +70,37 @@ export function createApp() {
   app.use('/api/media', mediaRouter);
 
   // SEO: robots.txt & dynamic XML sitemap
+  const resolvePublicBaseUrl = (req: express.Request): string => {
+    const raw =
+      (process.env.FRONTEND_URL ?? `${req.protocol}://${req.get('host')}`)
+        .split(',')[0]
+        ?.trim() || 'https://himalayakeshiki.com';
+    return raw.replace(/\/+$/, '');
+  };
+
+  const escapeXml = (str: string): string =>
+    str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+  const COMPANY_SLUGS = [
+    'about-us',
+    'our-team',
+    'our-vision',
+    'legal-documents',
+    'why-himalaya-keshiki',
+    'responsible-travel',
+    'partner-with-us',
+    'terms-and-conditions',
+    'payment-procedure',
+    'privacy-policy',
+  ];
+
   app.get('/robots.txt', (req, res) => {
-    const baseUrl =
-      (process.env.FRONTEND_URL ?? `${req.protocol}://${req.get('host')}`).split(',')[0]?.trim() ||
-      'http://localhost:5173';
+    const baseUrl = resolvePublicBaseUrl(req);
     res.type('text/plain').send(
       [
         'User-agent: *',
@@ -85,42 +112,60 @@ export function createApp() {
     );
   });
 
-  app.get('/sitemap.xml', async (req, res, next) => {
+  const handleSitemap = async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
     try {
-      const baseUrl =
-        (process.env.FRONTEND_URL ?? `${req.protocol}://${req.get('host')}`).split(',')[0]?.trim() ||
-        'http://localhost:5173';
+      const baseUrl = resolvePublicBaseUrl(req);
       const [expeditions, posts] = await Promise.all([
         prisma.expedition.findMany({
           where: { status: 'PUBLISHED' },
+          orderBy: [{ isFeatured: 'desc' }, { sortOrder: 'asc' }],
           select: { slug: true, updatedAt: true },
         }),
         prisma.journalPost.findMany({
           where: { status: 'PUBLISHED' },
+          orderBy: [{ sortOrder: 'asc' }, { updatedAt: 'desc' }],
           select: { slug: true, updatedAt: true },
         }),
       ]);
 
-      const urls = [
-        `<url><loc>${baseUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+      const urls: string[] = [
+        // Homepage MUST be first so search engines treat '/' as the primary landing page
+        `<url><loc>${escapeXml(`${baseUrl}/`)}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+        `<url><loc>${escapeXml(`${baseUrl}/treks`)}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+        `<url><loc>${escapeXml(`${baseUrl}/tours-and-activities`)}</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+        `<url><loc>${escapeXml(`${baseUrl}/blog`)}</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
         ...expeditions.map(
           (e) =>
-            `<url><loc>${baseUrl}/trek/${e.slug}</loc><lastmod>${e.updatedAt.toISOString()}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>`,
+            `<url><loc>${escapeXml(`${baseUrl}/trek/${e.slug}`)}</loc><lastmod>${e.updatedAt.toISOString()}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
         ),
         ...posts.map(
           (p) =>
-            `<url><loc>${baseUrl}/#travel-journal</loc><lastmod>${p.updatedAt.toISOString()}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
+            `<url><loc>${escapeXml(`${baseUrl}/blog/${p.slug}`)}</loc><lastmod>${p.updatedAt.toISOString()}</lastmod><changefreq>monthly</changefreq><priority>0.75</priority></url>`,
+        ),
+        ...COMPANY_SLUGS.map(
+          (slug) =>
+            `<url><loc>${escapeXml(`${baseUrl}/company/${slug}`)}</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
         ),
       ];
 
       const xml =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`;
-      res.type('application/xml').send(xml);
+      res
+        .setHeader('Cache-Control', 'public, max-age=3600')
+        .type('application/xml; charset=utf-8')
+        .send(xml);
     } catch (err) {
       next(err);
     }
-  });
+  };
+
+  app.get('/sitemap.xml', handleSitemap);
+  app.get('/api/sitemap.xml', handleSitemap);
 
   if (process.env.NODE_ENV === 'production') {
     const frontendDist = path.resolve(process.cwd(), '../frontend/dist');

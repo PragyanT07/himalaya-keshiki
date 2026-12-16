@@ -91,6 +91,24 @@ export const TrekDetailPage: React.FC = () => {
       ? `${lt(expedition.title)} | Himalaya Keshiki`
       : 'Expedition Dossier | Himalaya Keshiki',
     expedition ? lt(expedition.subtitle) : undefined,
+    expedition
+      ? {
+          canonicalPath: `/trek/${expedition.slug}`,
+          imageUrl: expedition.heroImage,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'TouristTrip',
+            name: lt(expedition.title),
+            description: lt(expedition.subtitle),
+            url: `https://himalayakeshiki.com/trek/${expedition.slug}`,
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'USD',
+              price: expedition.pricingTiers[0]?.priceUsd ?? 1490,
+            },
+          },
+        }
+      : undefined,
   );
 
   // Booking Sidebar & Modal State

@@ -26,6 +26,28 @@ export const HomePage: React.FC = () => {
     locale === 'ja'
       ? 'カトマンズ・タメル拠点のNMA公認シェルパガイドと歩くエベレスト・アンナプルナ・マナスル遠征。'
       : 'Thamel, Kathmandu alpine guide house offering NMA-certified Sherpa trekking, overland 4WD tours, and scenic Himalayan flights.',
+    {
+      canonicalPath: '/',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'TravelAgency',
+        name: 'Himalaya Keshiki (ヒマラヤ景色)',
+        url: 'https://himalayakeshiki.com/',
+        telephone: '+977-985-1184920',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: 'Kwabahal, Thamel Marg, Ward 26',
+          addressLocality: 'Kathmandu',
+          addressCountry: 'NP',
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: 27.715,
+          longitude: 85.312,
+        },
+      },
+    },
   );
   const { hash } = useLocation();
   const [siteContent, setSiteContent] = useState<SiteContentResponse | null>(null);
