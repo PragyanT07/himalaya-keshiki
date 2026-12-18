@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronRight, Download, ExternalLink, FileText, FolderOpen, Home } from 'lucide-react';
+import { ArrowRight, Award, Camera, Check, ChevronRight, Download, ExternalLink, FileText, FolderOpen, Home, X } from 'lucide-react';
+import { EditableImageSlot } from '../components/EditableImageSlot';
 import { EditableTextSlot } from '../components/EditableTextSlot';
+import { PhotoPlaceholderFrame } from '../components/PhotoPlaceholderFrame';
 import { useLocale } from '../context/LocaleContext';
 import { COMPANY_PAGES } from '../data/companyPagesData';
 import { fetchSiteContent, resolveMediaUrl, type LegalDocumentItem } from '../services/api';
+import { handleImageError, isCustomPhotoUrl } from '../utils/media';
 import { useDocumentHead } from '../utils/seo';
+
+interface LeaderGalleryItem {
+  id: string;
+  url: string;
+  captionEn: string;
+  captionJa: string;
+}
 
 export const CompanyPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
@@ -17,6 +27,7 @@ export const CompanyPage: React.FC = () => {
 
   const [sectionData, setSectionData] = useState<Record<string, unknown>>({});
   const [legalDocs, setLegalDocs] = useState<LegalDocumentItem[]>([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<LeaderGalleryItem | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -117,6 +128,65 @@ export const CompanyPage: React.FC = () => {
       <div className="mx-auto mt-10 grid max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-8 lg:grid-cols-12">
         {/* Editorial Content */}
         <article className="space-y-8 lg:col-span-8">
+          {page.slug === 'about-me' && (() => {
+            const leaderPhoto = typeof sectionData.leaderPhoto === 'string' ? sectionData.leaderPhoto : '';
+            const leaderName = cmsStr('leaderName', 'Keshiki');
+            const leaderRole =
+              locale === 'ja'
+                ? cmsStr('leaderRoleJa', 'NMA公認 専任リードガイド · ヒマラヤ景色代表')
+                : cmsStr('leaderRoleEn', 'NMA-Certified Lead Expedition Guide · Himalaya Keshiki');
+            const leaderExperience =
+              locale === 'ja'
+                ? cmsStr('leaderExpJa', 'エベレスト・アンナプルナ・マナスル・ランタン・ムスタン担当')
+                : cmsStr('leaderExpEn', 'Everest · Annapurna · Manaslu · Langtang · Upper Mustang');
+
+            return (
+              <section className="rounded-lg border border-slate-200/85 bg-white p-6 shadow-[0_4px_20px_rgba(15,27,46,0.04)] sm:p-8">
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+                  <div className="w-full shrink-0 sm:w-48">
+                    <EditableImageSlot
+                      label="Leader Portrait (About Me)"
+                      targetType="site_section"
+                      targetId="company_about-me"
+                      fieldKey="leaderPhoto"
+                      slotKind="avatar"
+                      currentUrl={leaderPhoto}
+                      badgePosition="top-right"
+                      onUpdated={(res) => {
+                        if (res.data && typeof res.data === 'object') {
+                          setSectionData(res.data as Record<string, unknown>);
+                        }
+                      }}
+                    >
+                      <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-slate-200 bg-[#0E1729]">
+                        {isCustomPhotoUrl(leaderPhoto) ? (
+                          <img
+                            src={resolveMediaUrl(leaderPhoto)}
+                            alt={leaderName}
+                            onError={handleImageError}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <PhotoPlaceholderFrame title={leaderName} compact />
+                        )}
+                      </div>
+                    </EditableImageSlot>
+                  </div>
+
+                  <div className="flex-1 space-y-2.5">
+                    <div className="inline-flex items-center gap-1.5 rounded-md border border-[#D9381E]/25 bg-[#FDF2F0] px-2.5 py-1 text-xs font-semibold text-[#D9381E]">
+                      <Award className="h-3.5 w-3.5" />
+                      <span>NMA &amp; WFR Certified Leader</span>
+                    </div>
+                    <h2 className="text-2xl font-bold text-[#0F1B2E] sm:text-3xl">{leaderName}</h2>
+                    <div className="text-sm font-semibold text-[#9A6B16]">{leaderRole}</div>
+                    <p className="text-sm leading-relaxed text-slate-600">{leaderExperience}</p>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
           {page.sections.map((sec, idx) => (
             <section
               key={idx}
@@ -151,6 +221,70 @@ export const CompanyPage: React.FC = () => {
               )}
             </section>
           ))}
+
+          {page.slug === 'about-me' && (() => {
+            const rawGallery = Array.isArray(sectionData.leaderGallery)
+              ? (sectionData.leaderGallery as LeaderGalleryItem[])
+              : [];
+            return (
+              <section className="rounded-lg border border-slate-200/85 bg-white p-7 shadow-[0_4px_20px_rgba(15,27,46,0.04)] sm:p-10">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D9381E]">
+                      {locale === 'ja' ? '遠征アーカイブ写真' : 'EXPEDITION FIELD GALLERY'}
+                    </div>
+                    <h2 className="mt-1 text-2xl font-medium text-[#0F1B2E] sm:text-3xl">
+                      {locale === 'ja' ? 'Keshikiが案内した遠征の記録' : 'Expeditions Led by Keshiki'}
+                    </h2>
+                  </div>
+                  <span className="rounded-md bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                    {rawGallery.length} {locale === 'ja' ? '枚' : rawGallery.length === 1 ? 'photo' : 'photos'}
+                  </span>
+                </div>
+
+                {rawGallery.length === 0 ? (
+                  <div className="mt-6 flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] px-6 py-10 text-center">
+                    <Camera className="h-9 w-9 text-slate-400" />
+                    <p className="mt-2.5 text-sm font-semibold text-[#0F1B2E]">
+                      {locale === 'ja' ? '遠征写真はまだアップロードされていません' : 'No expedition photos uploaded yet'}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {locale === 'ja'
+                        ? '管理画面の「About Me リーダー写真」から遠征写真を追加できます。'
+                        : 'Admins can upload leader & expedition photos from the Admin Panel.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {rawGallery.map((item) => {
+                      const caption =
+                        locale === 'ja' ? item.captionJa || item.captionEn : item.captionEn || item.captionJa;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setLightboxPhoto(item)}
+                          className="group overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC] text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
+                        >
+                          <div className="aspect-[16/10] w-full overflow-hidden bg-[#0E1729]">
+                            <img
+                              src={resolveMediaUrl(item.url)}
+                              alt={caption || 'Expedition photo'}
+                              onError={handleImageError}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          </div>
+                          {caption && (
+                            <div className="p-3 text-sm font-medium text-[#0F1B2E]">{caption}</div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {page.slug === 'legal-documents' && (
             <section className="rounded-lg border border-slate-200/85 bg-white p-7 shadow-[0_4px_20px_rgba(15,27,46,0.04)] sm:p-10">
@@ -313,6 +447,39 @@ export const CompanyPage: React.FC = () => {
           </div>
         </aside>
       </div>
+
+      {lightboxPhoto && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setLightboxPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-lg bg-[#0E1729]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxPhoto(null)}
+              aria-label="Close photo"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-md bg-black/60 text-white hover:bg-[#D9381E]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={resolveMediaUrl(lightboxPhoto.url)}
+              alt={lightboxPhoto.captionEn || 'Expedition photo'}
+              className="max-h-[78vh] w-full object-contain"
+            />
+            {(lightboxPhoto.captionEn || lightboxPhoto.captionJa) && (
+              <div className="border-t border-white/10 px-5 py-3 text-sm text-white">
+                {locale === 'ja'
+                  ? lightboxPhoto.captionJa || lightboxPhoto.captionEn
+                  : lightboxPhoto.captionEn || lightboxPhoto.captionJa}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 };

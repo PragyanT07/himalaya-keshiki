@@ -60,6 +60,7 @@ import { DevBulkUploaderPanel } from '../components/dispatch/DevBulkUploaderPane
 import { ExpeditionFullEditorModal } from '../components/dispatch/ExpeditionFullEditorModal';
 import { LivePageEditorPanel } from '../components/dispatch/LivePageEditorPanel';
 import {
+  AboutMeLeaderMediaPanel,
   GalleryArchiveManagerPanel,
   HomeFaqManagerPanel,
   JournalManagerPanel,
@@ -1094,11 +1095,18 @@ export const ThamelDispatchPage: React.FC<ThamelDispatchPageProps> = ({
 
         {/* Gallery Photo Uploader */}
         {activeTab === 'gallery' && (
-          <GalleryArchiveManagerPanel
-            sections={siteSections}
-            onSaved={async () => setSiteSections(await fetchDispatchSiteSections())}
-            onToast={showToast}
-          />
+          <div className="space-y-8">
+            <AboutMeLeaderMediaPanel
+              sections={siteSections}
+              onSaved={async () => setSiteSections(await fetchDispatchSiteSections())}
+              onToast={showToast}
+            />
+            <GalleryArchiveManagerPanel
+              sections={siteSections}
+              onSaved={async () => setSiteSections(await fetchDispatchSiteSections())}
+              onToast={showToast}
+            />
+          </div>
         )}
 
         {/* Legal Documents Uploader */}

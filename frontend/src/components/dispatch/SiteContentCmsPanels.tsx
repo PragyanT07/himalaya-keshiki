@@ -1271,3 +1271,332 @@ export const GalleryArchiveManagerPanel: React.FC<{
     </div>
   );
 };
+
+interface LeaderGalleryItem {
+  id: string;
+  url: string;
+  captionEn: string;
+  captionJa: string;
+}
+
+export const AboutMeLeaderMediaPanel: React.FC<{
+  sections: SiteSectionRecord[];
+  onSaved: () => void;
+  onToast: (msg: string) => void;
+}> = ({ sections, onSaved, onToast }) => {
+  const existing = sections.find((s) => s.key === 'company_about-me');
+  const existingData = (existing?.data && typeof existing.data === 'object'
+    ? existing.data
+    : {}) as Record<string, unknown>;
+
+  const [leaderName, setLeaderName] = useState(
+    typeof existingData.leaderName === 'string' && existingData.leaderName
+      ? existingData.leaderName
+      : 'Keshiki',
+  );
+  const [leaderRoleEn, setLeaderRoleEn] = useState(
+    typeof existingData.leaderRoleEn === 'string' && existingData.leaderRoleEn
+      ? existingData.leaderRoleEn
+      : 'NMA-Certified Lead Expedition Guide · Himalaya Keshiki',
+  );
+  const [leaderRoleJa, setLeaderRoleJa] = useState(
+    typeof existingData.leaderRoleJa === 'string' && existingData.leaderRoleJa
+      ? existingData.leaderRoleJa
+      : 'NMA公認 専任リードガイド · ヒマラヤ景色代表',
+  );
+  const [leaderPhoto, setLeaderPhoto] = useState(
+    typeof existingData.leaderPhoto === 'string' ? existingData.leaderPhoto : '',
+  );
+  const [leaderGallery, setLeaderGallery] = useState<LeaderGalleryItem[]>(
+    Array.isArray(existingData.leaderGallery)
+      ? (existingData.leaderGallery as LeaderGalleryItem[])
+      : [],
+  );
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sec = sections.find((s) => s.key === 'company_about-me');
+    const data = (sec?.data && typeof sec.data === 'object' ? sec.data : {}) as Record<string, unknown>;
+    if (typeof data.leaderName === 'string' && data.leaderName) setLeaderName(data.leaderName);
+    if (typeof data.leaderRoleEn === 'string' && data.leaderRoleEn) setLeaderRoleEn(data.leaderRoleEn);
+    if (typeof data.leaderRoleJa === 'string' && data.leaderRoleJa) setLeaderRoleJa(data.leaderRoleJa);
+    setLeaderPhoto(typeof data.leaderPhoto === 'string' ? data.leaderPhoto : '');
+    setLeaderGallery(Array.isArray(data.leaderGallery) ? (data.leaderGallery as LeaderGalleryItem[]) : []);
+  }, [sections]);
+
+  const persistLeader = async (
+    nextPhoto: string,
+    nextGallery: LeaderGalleryItem[],
+    toastMsg: string,
+  ) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const payload: Record<string, unknown> = {
+        ...existingData,
+        leaderName,
+        leaderRoleEn,
+        leaderRoleJa,
+        leaderPhoto: nextPhoto,
+        leaderGallery: nextGallery,
+      };
+      await updateSiteSection('company_about-me', payload, 'About Me — Leader & Expeditions');
+      window.dispatchEvent(
+        new CustomEvent('hk-site-content-updated', {
+          detail: { key: 'company_about-me', data: payload },
+        }),
+      );
+      onSaved();
+      onToast(toastMsg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save About Me photos');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadPortrait = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const res = await uploadMediaFiles([fileList[0]], 'avatar');
+      const nextUrl = res.files[0]?.url;
+      if (!nextUrl) return;
+      const prevUrl = leaderPhoto;
+      setLeaderPhoto(nextUrl);
+      await persistLeader(nextUrl, leaderGallery, 'Updated Leader Portrait!');
+      if (prevUrl && prevUrl.startsWith('/uploads/')) {
+        deleteMediaFile(prevUrl).catch(() => {});
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Portrait upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleUploadExpeditionPhotos = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const res = await uploadMediaFiles(Array.from(fileList), 'gallery');
+      const added: LeaderGalleryItem[] = res.files.map((f) => {
+        const clean = f.originalName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          id: `leader-exp-${crypto.randomUUID().slice(0, 8)}`,
+          url: f.url,
+          captionEn: clean || 'Himalayan Expedition',
+          captionJa: clean || 'ヒマラヤ遠征記録',
+        };
+      });
+      const nextGallery = [...leaderGallery, ...added];
+      setLeaderGallery(nextGallery);
+      await persistLeader(leaderPhoto, nextGallery, `Uploaded ${added.length} leader expedition photo(s)!`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Expedition photo upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteGalleryItem = async (item: LeaderGalleryItem) => {
+    const nextGallery = leaderGallery.filter((g) => g.id !== item.id);
+    setLeaderGallery(nextGallery);
+    await persistLeader(leaderPhoto, nextGallery, 'Removed expedition photo');
+    if (item.url.startsWith('/uploads/')) {
+      deleteMediaFile(item.url).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h3 className="font-serif text-xl font-medium text-[#0F1B2E]">
+            About Me — Leader Portrait &amp; Expedition Photos ({leaderGallery.length})
+          </h3>
+          <p className="text-xs text-slate-500">
+            Upload Keshiki&rsquo;s portrait and photos from past expeditions shown on{' '}
+            <a
+              href="/company/about-me"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#D9381E] hover:underline"
+            >
+              /company/about-me
+            </a>
+            .
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void persistLeader(leaderPhoto, leaderGallery, 'Saved About Me leader details!')}
+          className="inline-flex items-center gap-1.5 rounded-md bg-[#0E1729] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D9381E] disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" />
+          <span>{saving ? 'Saving...' : 'Save Leader Details'}</span>
+        </button>
+      </div>
+
+      {error && (
+        <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Portrait + Name/Role */}
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 lg:col-span-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Leader Portrait
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-[#0E1729]">
+              {leaderPhoto ? (
+                <img
+                  src={resolveMediaUrl(leaderPhoto)}
+                  alt={leaderName}
+                  onError={handleImageError}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                  No Photo
+                </div>
+              )}
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#D9381E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{uploading ? 'Uploading...' : leaderPhoto ? 'Change Portrait' : 'Upload Portrait'}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                disabled={uploading}
+                onChange={(e) => {
+                  void handleUploadPortrait(e.target.files);
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500">Leader Name</label>
+            <input
+              type="text"
+              value={leaderName}
+              onChange={(e) => setLeaderName(e.target.value)}
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#0F1B2E]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500">Role / Title (EN)</label>
+            <input
+              type="text"
+              value={leaderRoleEn}
+              onChange={(e) => setLeaderRoleEn(e.target.value)}
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-xs text-[#0F1B2E]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500">Role / Title (JA)</label>
+            <input
+              type="text"
+              value={leaderRoleJa}
+              onChange={(e) => setLeaderRoleJa(e.target.value)}
+              className="mt-1 w-full rounded border border-slate-200 bg-white px-3 py-1.5 text-xs text-[#0F1B2E]"
+            />
+          </div>
+        </div>
+
+        {/* Expedition Photos */}
+        <div className="space-y-4 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Expeditions Led Photos
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#D9381E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C]">
+              <ImagePlus className="h-3.5 w-3.5" />
+              <span>{uploading ? 'Uploading...' : 'Add Expedition Photo(s)'}</span>
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                disabled={uploading}
+                onChange={(e) => {
+                  void handleUploadExpeditionPhotos(e.target.files);
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          {leaderGallery.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] p-8 text-center text-xs text-slate-500">
+              No expedition photos uploaded yet. Click &ldquo;Add Expedition Photo(s)&rdquo; to showcase past treks led by {leaderName}.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {leaderGallery.map((item) => (
+                <div
+                  key={item.id}
+                  className="overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC] p-3"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#0E1729]">
+                    <img
+                      src={resolveMediaUrl(item.url)}
+                      alt={item.captionEn}
+                      onError={handleImageError}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteGalleryItem(item)}
+                      className="absolute right-2 top-2 rounded bg-red-600/90 p-1.5 text-white hover:bg-red-700"
+                      title="Delete photo"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-1 gap-2">
+                    <input
+                      type="text"
+                      value={item.captionEn}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLeaderGallery((prev) =>
+                          prev.map((g) => (g.id === item.id ? { ...g, captionEn: val } : g)),
+                        );
+                      }}
+                      placeholder="Caption (EN) — e.g. Everest Base Camp 2025"
+                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-[#0F1B2E]"
+                    />
+                    <input
+                      type="text"
+                      value={item.captionJa}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLeaderGallery((prev) =>
+                          prev.map((g) => (g.id === item.id ? { ...g, captionJa: val } : g)),
+                        );
+                      }}
+                      placeholder="Caption (JA)"
+                      className="w-full rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-[#0F1B2E]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
