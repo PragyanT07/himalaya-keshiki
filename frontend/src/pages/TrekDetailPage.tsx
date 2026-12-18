@@ -49,6 +49,7 @@ import { EditableImageSlot } from '../components/EditableImageSlot';
 import { PhotoPlaceholderFrame } from '../components/PhotoPlaceholderFrame';
 import { ShareStoryModal } from '../components/ShareStoryModal';
 import { handleImageError, isCustomPhotoUrl } from '../utils/media';
+import { usdToJpy } from '../utils/pricing';
 import { useDocumentHead } from '../utils/seo';
 
 const JUMP_SECTIONS = [
@@ -284,12 +285,12 @@ export const TrekDetailPage: React.FC = () => {
   const discountPct =
     groupTier === '2' ? 8 : groupTier === '4' ? 15 : groupTier === '8+' ? 22 : 0;
   const discountedUsd = Math.round(baseSolo.priceUsd * (1 - discountPct / 100));
-  const discountedJpy = Math.round(discountedUsd * 154);
+  const discountedJpy = usdToJpy(discountedUsd);
   const addOnUsd =
     (selectedAddOns.includes('japanese_guide') ? 140 : 0) +
     (selectedAddOns.includes('heritage_hotel') ? 120 : 0) +
     (selectedAddOns.includes('heli_return') ? 450 : 0);
-  const addOnJpy = Math.round(addOnUsd * 154);
+  const addOnJpy = usdToJpy(addOnUsd);
   const perPersonUsd = discountedUsd + addOnUsd;
   const perPersonJpy = discountedJpy + addOnJpy;
 

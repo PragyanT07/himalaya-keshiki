@@ -1,20 +1,48 @@
 import type { Expedition } from '../types/api';
 
-export const USD_TO_JPY_RATE = 154;
+const EXCHANGE_RATE_STORAGE_KEY = 'hk_live_usd_jpy_rate_v1';
+export const DEFAULT_USD_TO_JPY_RATE = 154;
+
+let liveUsdToJpyRate: number = (() => {
+  if (typeof window === 'undefined') return DEFAULT_USD_TO_JPY_RATE;
+  try {
+    const raw = localStorage.getItem(EXCHANGE_RATE_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : NaN;
+    if (Number.isFinite(parsed) && parsed > 50 && parsed < 500) return parsed;
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_USD_TO_JPY_RATE;
+})();
+
+export function getLiveUsdToJpyRate(): number {
+  return liveUsdToJpyRate;
+}
+
+export function setLiveUsdToJpyRate(rate: number): void {
+  if (!Number.isFinite(rate) || rate <= 50 || rate >= 500) return;
+  liveUsdToJpyRate = rate;
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(EXCHANGE_RATE_STORAGE_KEY, String(rate));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
 
 export function usdToJpy(usd: number): number {
   if (!Number.isFinite(usd) || usd <= 0) return 0;
-  return Math.round(usd * USD_TO_JPY_RATE);
+  return Math.round(usd * liveUsdToJpyRate);
 }
 
 export function jpyToUsd(jpy: number): number {
   if (!Number.isFinite(jpy) || jpy <= 0) return 0;
-  return Math.round(jpy / USD_TO_JPY_RATE);
+  return Math.round(jpy / liveUsdToJpyRate);
 }
 
 /**
- * Resolves an accurate JPY amount from USD/JPY inputs so currency toggling
- * never drifts due to stale DB values or coarse 1,000-yen rounding.
+ * Resolves an accurate JPY amount from USD/JPY inputs using the live exchange rate.
  */
 export function resolveAccurateJpy(usd: number, jpy: number): number {
   if (Number.isFinite(usd) && usd > 0) {

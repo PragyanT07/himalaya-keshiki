@@ -333,3 +333,83 @@ publicRouter.get('/site-content', async (_req, res) => {
     },
   });
 });
+
+let cachedUsdToJpy: { rate: number; updatedAt: string; expiresAt: number } | null = null;
+
+publicRouter.get('/exchange-rate', async (_req, res) => {
+  const now = Date.now();
+  if (cachedUsdToJpy && now < cachedUsdToJpy.expiresAt) {
+    res.json({
+      base: 'USD',
+      target: 'JPY',
+      rate: cachedUsdToJpy.rate,
+      updatedAt: cachedUsdToJpy.updatedAt,
+      source: 'cache',
+    });
+    return;
+  }
+
+  const fetchWithTimeout = async (url: string): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      return await fetch(url, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  let liveRate: number | null = null;
+  try {
+    const resp = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD');
+    if (resp.ok) {
+      const json = (await resp.json()) as { rates?: { JPY?: number } };
+      const jpy = Number(json?.rates?.JPY);
+      if (Number.isFinite(jpy) && jpy > 50 && jpy < 500) {
+        liveRate = jpy;
+      }
+    }
+  } catch {
+    // try secondary provider
+  }
+
+  if (liveRate === null) {
+    try {
+      const resp = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=JPY');
+      if (resp.ok) {
+        const json = (await resp.json()) as { rates?: { JPY?: number } };
+        const jpy = Number(json?.rates?.JPY);
+        if (Number.isFinite(jpy) && jpy > 50 && jpy < 500) {
+          liveRate = jpy;
+        }
+      }
+    } catch {
+      // ignore and fall back
+    }
+  }
+
+  if (liveRate !== null) {
+    const updatedAt = new Date().toISOString();
+    cachedUsdToJpy = {
+      rate: liveRate,
+      updatedAt,
+      expiresAt: now + 60 * 60 * 1000, // 1 hour cache
+    };
+    res.json({
+      base: 'USD',
+      target: 'JPY',
+      rate: liveRate,
+      updatedAt,
+      source: 'live',
+    });
+    return;
+  }
+
+  res.json({
+    base: 'USD',
+    target: 'JPY',
+    rate: cachedUsdToJpy?.rate ?? 154,
+    updatedAt: cachedUsdToJpy?.updatedAt ?? new Date().toISOString(),
+    source: 'fallback',
+  });
+});

@@ -1,11 +1,18 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { Currency, Locale, LocalizedText } from '../types/expedition';
 import { TRANSLATIONS } from '../i18n/translations';
-import { resolveAccurateJpy, resolveAccurateUsd } from '../utils/pricing';
+import { API_BASE_URL } from '../services/api';
+import {
+  getLiveUsdToJpyRate,
+  resolveAccurateJpy,
+  resolveAccurateUsd,
+  setLiveUsdToJpyRate,
+} from '../utils/pricing';
 
 interface LocaleContextValue {
   locale: Locale;
   currency: Currency;
+  exchangeRate: number;
   isJapanDetected: boolean;
   setLocale: (locale: Locale) => void;
   setCurrency: (currency: Currency) => void;
@@ -43,6 +50,28 @@ function detectJapanLocation(): boolean {
 
 export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isJapanDetected] = useState<boolean>(() => detectJapanLocation());
+  const [exchangeRate, setExchangeRate] = useState<number>(() => getLiveUsdToJpyRate());
+
+  useEffect(() => {
+    let active = true;
+    const url = API_BASE_URL
+      ? `${API_BASE_URL}/api/exchange-rate`
+      : 'https://open.er-api.com/v6/latest/USD';
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { rate?: number; rates?: { JPY?: number } } | null) => {
+        if (!active || !data) return;
+        const rate = Number(data.rate ?? data.rates?.JPY);
+        if (Number.isFinite(rate) && rate > 50 && rate < 500) {
+          setLiveUsdToJpyRate(rate);
+          setExchangeRate(rate);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [locale, setLocaleState] = useState<Locale>(() => {
     const hasManual = localStorage.getItem(STORAGE_LOCALE_MANUAL_KEY) === '1';
@@ -88,6 +117,7 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       locale,
       currency,
+      exchangeRate,
       isJapanDetected,
       setLocale,
       setCurrency,
@@ -100,7 +130,7 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           ? `¥${resolveAccurateJpy(usd, jpy).toLocaleString('en-US')}`
           : `$${resolveAccurateUsd(usd, jpy).toLocaleString('en-US')}`,
     }),
-    [locale, currency, isJapanDetected],
+    [locale, currency, exchangeRate, isJapanDetected],
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
