@@ -58,40 +58,57 @@ export const COMPANY_PAGES: CompanyPageContent[] = [
     ctaTo: '/treks',
   },
   {
-    slug: 'our-team',
-    navTitle: { ja: 'ガイド・スタッフ紹介', en: 'Our Team' },
-    eyebrow: { ja: 'SHERPA LEADERS & DISPATCH CREW', en: 'SHERPA LEADERS & DISPATCH CREW' },
-    title: { ja: 'NMA公認シェルパ・チーム紹介', en: 'Our Sherpa Leaders & Operations Team' },
+    slug: 'about-me',
+    navTitle: { ja: 'ガイド紹介 (About Me)', en: 'About Me' },
+    eyebrow: { ja: 'LEAD EXPEDITION GUIDE · KESHIKI', en: 'LEAD EXPEDITION GUIDE · KESHIKI' },
+    title: { ja: '専任ガイド・リーダー「Keshiki」について', en: 'About Me — Your Expedition Leader, Keshiki' },
     subtitle: {
-      ja: 'ソルクンブ・マナン出身の公認ガイド、高山医療スタッフ、経験豊富なポーター陣をご紹介します。',
-      en: 'Meet the NMA-certified Sherpa guides, altitude medics, and logistics coordinators behind every safe summit return.',
+      ja: 'ネパール各地のヒマラヤ山域で皆様をご案内する専任ガイド・Keshikiの経歴、資格、山への想いをご紹介します。',
+      en: 'Meet Keshiki—your dedicated NMA-certified Himalayan guide, safety leader, and cultural bridge across Nepal’s high trails.',
     },
     sections: [
       {
-        heading: { ja: '現場を率いる専任リーダー陣', en: 'Field Leadership & Qualifications' },
+        heading: { ja: 'Keshikiからのご挨拶', en: 'A Personal Note From Keshiki' },
         paragraphs: {
           ja: [
-            'すべてのチーフガイドはネパール山岳協会（NMA）公認資格と野外救急法（Wilderness First Responder）を保有し、4名までのゲストに対して1名以上の専任サポート体制（1:4比率）を厳守しています。',
+            'はじめまして、ヒマラヤ景色のリードガイドを務めるKeshiki（ケシキ）です。カトマンズ・タメルを拠点に、エベレスト、アンナプルナ、マナスル、ランタン、ムスタンなどネパール各地の山域で、日本および海外からの登山者・トレッカーの皆様を長年ご案内してきました。',
+            'ヒマラヤの旅で私が最も大切にしているのは、「無理のないペース配分」と「毎日を心から楽しめる安心感」です。日本語と英語の両方で細やかなコミュニケーションを取りながら、現地のシェルパ文化、山岳の自然、そして安全な高度順応を一人ひとりの体調に合わせて丁寧にサポートします。',
           ],
           en: [
-            'Every lead guide holds official Nepal Mountaineering Association (NMA) certification and Wilderness First Responder training, operating strictly within a 1:4 guide-to-trekker safety ratio.',
+            'Namaste and welcome—I am Keshiki, founder and lead expedition guide of Himalaya Keshiki. Based in Thamel, Kathmandu, I have spent over a decade guiding Japanese and international trekkers across Everest, Annapurna, Manaslu, Langtang, Upper Mustang, and Nepal’s cultural corridors.',
+            'My guiding philosophy is built on unhurried pacing, transparent safety discipline, and genuine warmth. Whether it is your first Himalayan teahouse trek or a 5,500m high-pass crossing, I personally oversee acclimatization, daily health checks, and logistics so you can experience the mountains with complete peace of mind.',
           ],
         },
         bullets: {
           ja: [
-            'Pasang Dorjee Sherpa — リードガイド (NMA #4812 / 日本語・英語対応 / 65回以上の高所遠征歴)',
-            'Mingma Tenzing Sherpa — 高所順応・Gamow PAC医療担当',
-            'Kenji Takahashi — 東京連絡窓口・日本顧客サポート統括',
+            '名前：Keshiki（専任リードガイド / 遠征プランナー）',
+            '保有資格：ネパール山岳協会（NMA）公認ガイド・野外救急法（WFR）修了',
+            '対応言語：日本語・英語・ネパール語（現地シェルパチームとの密接な連携）',
+            '主な案内山域：エベレスト（クンブ）、アンナプルナ、マナスル、ランタン、ムスタン',
+            '安全基準：朝夕2回のSpO2測定、1:4少人数サポート、IPPG荷量20kg規定の徹底',
           ],
           en: [
-            'Pasang Dorjee Sherpa — Chief Expedition Leader (NMA #4812 · Japanese & English · 65+ Himalayan crossings)',
-            'Mingma Tenzing Sherpa — High-Altitude Safety & Gamow PAC Specialist',
-            'Kenji Takahashi — Japan Liaison & Pre-Departure Briefing Coordinator',
+            'Leader Name: Keshiki (Lead Expedition Guide & Route Curator)',
+            'Certifications: Nepal Mountaineering Association (NMA) Licensed Guide & Wilderness First Responder (WFR)',
+            'Languages Spoken: Japanese, English & Nepali (direct coordination with local Sherpa & lodge teams)',
+            'Core Regions Guided: Everest (Khumbu), Annapurna, Manaslu, Langtang & Upper Mustang',
+            'Safety Commitment: Twice-daily SpO2 monitoring, small-group pacing, and strict 20kg IPPG porter welfare',
+          ],
+        },
+      },
+      {
+        heading: { ja: '私のガイドスタイルと約束', en: 'How I Guide Every Expedition' },
+        paragraphs: {
+          ja: [
+            'ご出発前の装備相談・日程調整から、現地空港でのお迎え、トレイル上の体調管理、そしてカトマンズへの安全な帰着まで、私自身が責任を持って寄り添います。ご希望やご不安があれば、いつでもWhatsAppやLINEから直接ご相談ください。',
+          ],
+          en: [
+            'From your very first message about gear or acclimatization to your airport welcome in Kathmandu and safe return from the high passes, I stay closely involved at every step. Feel free to reach out directly via WhatsApp or LINE whenever you are planning your journey.',
           ],
         },
       },
     ],
-    ctaLabel: { ja: 'エベレストBC詳細を見る', en: 'View Flagship EBC Dossier' },
+    ctaLabel: { ja: 'トレッキング一覧を見る', en: 'Explore All Treks' },
     ctaTo: '/treks',
   },
   {

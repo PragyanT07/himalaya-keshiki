@@ -514,7 +514,7 @@ dispatchRouter.patch(
         return {
           ...tier,
           priceUsd: Math.round(body.soloPriceUsd! * factor),
-          priceJpy: Math.round((body.soloPriceJpy! * factor) / 1000) * 1000,
+          priceJpy: Math.round(body.soloPriceJpy! * factor),
         };
       });
     }
@@ -564,7 +564,7 @@ dispatchRouter.post(
   async (req, res) => {
     const body = req.body as z.infer<typeof fullExpeditionUpsertSchema>;
     const basePriceJpy =
-      body.basePriceJpy ?? Math.round((body.basePriceUsd * 152) / 1000) * 1000;
+      body.basePriceJpy ?? Math.round(body.basePriceUsd * 154);
 
     const groupTiers =
       body.groupTiers.length > 0
@@ -580,21 +580,21 @@ dispatchRouter.post(
               groupSize: '2',
               label: { ja: '2–3名様', en: '2–3 Trekkers' },
               priceUsd: Math.round(body.basePriceUsd * 0.92),
-              priceJpy: Math.round((basePriceJpy * 0.92) / 1000) * 1000,
+              priceJpy: Math.round(basePriceJpy * 0.92),
               discountPct: 8,
             },
             {
               groupSize: '4',
               label: { ja: '4–7名様', en: '4–7 Trekkers' },
               priceUsd: Math.round(body.basePriceUsd * 0.85),
-              priceJpy: Math.round((basePriceJpy * 0.85) / 1000) * 1000,
+              priceJpy: Math.round(basePriceJpy * 0.85),
               discountPct: 15,
             },
             {
               groupSize: '8+',
               label: { ja: '8名様以上', en: '8+ Group' },
               priceUsd: Math.round(body.basePriceUsd * 0.78),
-              priceJpy: Math.round((basePriceJpy * 0.78) / 1000) * 1000,
+              priceJpy: Math.round(basePriceJpy * 0.78),
               discountPct: 22,
             },
           ];
@@ -634,7 +634,7 @@ dispatchRouter.put(
     const nextJpy =
       body.basePriceJpy ??
       (body.basePriceUsd
-        ? Math.round((body.basePriceUsd * 152) / 1000) * 1000
+        ? Math.round(body.basePriceUsd * 154)
         : current.basePriceJpy);
 
     let nextGroupTiers = body.groupTiers ?? current.groupTiers;
@@ -646,7 +646,7 @@ dispatchRouter.put(
         return {
           ...tier,
           priceUsd: Math.round(nextUsd * factor),
-          priceJpy: Math.round((nextJpy * factor) / 1000) * 1000,
+          priceJpy: Math.round(nextJpy * factor),
         };
       });
     }

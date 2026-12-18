@@ -11,7 +11,8 @@ export const CompanyPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const { locale, lt } = useLocale();
 
-  const page = COMPANY_PAGES.find((p) => p.slug === slug) ?? COMPANY_PAGES[0];
+  const normalizedSlug = slug === 'our-team' ? 'about-me' : slug;
+  const page = COMPANY_PAGES.find((p) => p.slug === normalizedSlug) ?? COMPANY_PAGES[0];
   const sectionKey = `company_${page.slug}`;
 
   const [sectionData, setSectionData] = useState<Record<string, unknown>>({});

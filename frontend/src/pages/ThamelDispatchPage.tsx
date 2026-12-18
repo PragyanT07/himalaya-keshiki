@@ -55,6 +55,7 @@ import {
   CategoriesCmsPanel,
 } from '../components/dispatch/CategoriesCmsPanel';
 import { isTourExpedition } from '../utils/region';
+import { jpyToUsd, usdToJpy } from '../utils/pricing';
 import { DevBulkUploaderPanel } from '../components/dispatch/DevBulkUploaderPanel';
 import { ExpeditionFullEditorModal } from '../components/dispatch/ExpeditionFullEditorModal';
 import { LivePageEditorPanel } from '../components/dispatch/LivePageEditorPanel';
@@ -1500,8 +1501,10 @@ const ExpeditionEditorRow: React.FC<{
             value={usd}
             onChange={(e) => {
               const next = Number(e.target.value);
+              const syncedJpy = usdToJpy(next);
               setUsd(next);
-              onDirtyChange?.(next, jpy, spots);
+              setJpy(syncedJpy);
+              onDirtyChange?.(next, syncedJpy, spots);
             }}
             className="mt-1 w-24 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-sm tabular-nums"
           />
@@ -1513,8 +1516,10 @@ const ExpeditionEditorRow: React.FC<{
             value={jpy}
             onChange={(e) => {
               const next = Number(e.target.value);
+              const syncedUsd = jpyToUsd(next);
               setJpy(next);
-              onDirtyChange?.(usd, next, spots);
+              setUsd(syncedUsd);
+              onDirtyChange?.(syncedUsd, next, spots);
             }}
             className="mt-1 w-28 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-sm tabular-nums"
           />

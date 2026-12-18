@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarCheck, Check, ChevronDown, MessageCircle, ShieldCheck } from 'lucide-react';
 import { useLocale } from '../context/LocaleContext';
 import type { Expedition, ExpeditionAddonId, PricingTier } from '../types/expedition';
+import { usdToJpy } from '../utils/pricing';
 
 interface BookingSidebarProps {
   expedition: Expedition;
@@ -94,10 +95,7 @@ export const BookingSidebar: React.FC<BookingSidebarProps> = ({
     tierMeta.discountPct > 0
       ? Math.round(baseSolo.priceUsd * (1 - tierMeta.discountPct / 100))
       : activeTier.priceUsd;
-  const discountedPerPersonJpy =
-    tierMeta.discountPct > 0
-      ? Math.round((baseSolo.priceJpy * (1 - tierMeta.discountPct / 100)) / 1000) * 1000
-      : activeTier.priceJpy;
+  const discountedPerPersonJpy = usdToJpy(discountedPerPersonUsd);
 
   const addOnsCatalog: {
     id: ExpeditionAddonId;

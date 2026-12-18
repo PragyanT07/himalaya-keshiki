@@ -25,6 +25,7 @@ import {
 } from '../../services/api';
 import type { CatalogCategoryRecord, Expedition, SiteSectionRecord } from '../../types/api';
 import { handleImageError, isCustomPhotoUrl } from '../../utils/media';
+import { usdToJpy } from '../../utils/pricing';
 
 interface LivePageEditorPanelProps {
   expeditions: Expedition[];
@@ -202,6 +203,7 @@ export const LivePageEditorPanel: React.FC<LivePageEditorPanelProps> = ({
         summaryEn,
         heroImage,
         basePriceUsd,
+        basePriceJpy: usdToJpy(basePriceUsd),
         durationDays,
         maxAltitudeM,
       });

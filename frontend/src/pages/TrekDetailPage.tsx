@@ -284,16 +284,12 @@ export const TrekDetailPage: React.FC = () => {
   const discountPct =
     groupTier === '2' ? 8 : groupTier === '4' ? 15 : groupTier === '8+' ? 22 : 0;
   const discountedUsd = Math.round(baseSolo.priceUsd * (1 - discountPct / 100));
-  const discountedJpy =
-    Math.round((baseSolo.priceJpy * (1 - discountPct / 100)) / 1000) * 1000;
+  const discountedJpy = Math.round(discountedUsd * 154);
   const addOnUsd =
     (selectedAddOns.includes('japanese_guide') ? 140 : 0) +
     (selectedAddOns.includes('heritage_hotel') ? 120 : 0) +
     (selectedAddOns.includes('heli_return') ? 450 : 0);
-  const addOnJpy =
-    (selectedAddOns.includes('japanese_guide') ? 21000 : 0) +
-    (selectedAddOns.includes('heritage_hotel') ? 18000 : 0) +
-    (selectedAddOns.includes('heli_return') ? 68000 : 0);
+  const addOnJpy = Math.round(addOnUsd * 154);
   const perPersonUsd = discountedUsd + addOnUsd;
   const perPersonJpy = discountedJpy + addOnJpy;
 

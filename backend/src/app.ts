@@ -88,7 +88,7 @@ export function createApp() {
 
   const COMPANY_SLUGS = [
     'about-us',
-    'our-team',
+    'about-me',
     'our-vision',
     'legal-documents',
     'why-himalaya-keshiki',

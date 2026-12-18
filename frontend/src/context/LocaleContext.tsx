@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { Currency, Locale, LocalizedText } from '../types/expedition';
 import { TRANSLATIONS } from '../i18n/translations';
+import { resolveAccurateJpy, resolveAccurateUsd } from '../utils/pricing';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -96,8 +97,8 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       lt: (text: LocalizedText) => text[locale],
       formatPrice: (usd: number, jpy: number) =>
         currency === 'JPY'
-          ? `¥${jpy.toLocaleString('en-US')}`
-          : `$${usd.toLocaleString('en-US')}`,
+          ? `¥${resolveAccurateJpy(usd, jpy).toLocaleString('en-US')}`
+          : `$${resolveAccurateUsd(usd, jpy).toLocaleString('en-US')}`,
     }),
     [locale, currency, isJapanDetected],
   );

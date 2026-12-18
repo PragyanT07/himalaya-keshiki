@@ -718,7 +718,7 @@ export function parseExpeditionText(
       : classification.category === 'cultural-heritage'
         ? Math.max(180, durationDays * 145)
         : Math.max(490, durationDays * 105);
-  const basePriceJpy = Math.round((basePriceUsd * 152) / 1000) * 1000;
+  const basePriceJpy = Math.round(basePriceUsd * 154);
 
   const slug = slugify(titleEn);
   const jaFields = buildJaFieldsForExpedition({
@@ -818,21 +818,21 @@ export function parseExpeditionText(
         groupSize: '2',
         label: { ja: '2–3名様', en: '2–3 Trekkers' },
         priceUsd: Math.round(basePriceUsd * 0.92),
-        priceJpy: Math.round((basePriceJpy * 0.92) / 1000) * 1000,
+        priceJpy: Math.round(basePriceJpy * 0.92),
         discountPct: 8,
       },
       {
         groupSize: '4',
         label: { ja: '4–7名様', en: '4–7 Trekkers' },
         priceUsd: Math.round(basePriceUsd * 0.85),
-        priceJpy: Math.round((basePriceJpy * 0.85) / 1000) * 1000,
+        priceJpy: Math.round(basePriceJpy * 0.85),
         discountPct: 15,
       },
       {
         groupSize: '8+',
         label: { ja: '8名様以上', en: '8+ Group' },
         priceUsd: Math.round(basePriceUsd * 0.78),
-        priceJpy: Math.round((basePriceJpy * 0.78) / 1000) * 1000,
+        priceJpy: Math.round(basePriceJpy * 0.78),
         discountPct: 22,
       },
     ],
